@@ -1,0 +1,33 @@
+# Advent of Code <%= @year %> - Day <%= @day %>
+
+```elixir
+Mix.install([
+  {:aoc, path: Path.join(__DIR__, "../..")},
+  {:kino, "~> 0.14"}
+])
+```
+
+## Input
+
+<%= @url %>
+
+The solution lives in `lib/aoc/y<%= @year %>/day<%= @pad %>.ex`. After editing it,
+reconnect the runtime (or re-run the setup cell) to pick up changes.
+
+```elixir
+alias <%= @module %>
+
+input = Aoc.Input.read!(<%= @year %>, <%= @day %>)
+```
+
+## Part 1
+
+```elixir
+Day<%= @pad %>.part1(input)
+```
+
+## Part 2
+
+```elixir
+Day<%= @pad %>.part2(input)
+```

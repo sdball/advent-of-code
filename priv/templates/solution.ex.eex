@@ -1,0 +1,22 @@
+defmodule <%= @module %> do
+  @moduledoc """
+  <%= @url %>
+  """
+
+  import Aoc.Parse
+
+  def part1(input) do
+    input
+    |> parse()
+  end
+
+  def part2(input) do
+    input
+    |> parse()
+  end
+
+  def parse(input) do
+    input
+    |> lines()
+  end
+end
