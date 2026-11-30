@@ -1,0 +1,19 @@
+// <%= @url %>
+//
+// Contract: puzzle input on stdin; print part 1, then part 2, one per line.
+//   node other/node/<%= @year %>/day<%= @pad %>.mjs < inputs/<%= @year %>/<%= @pad %>.txt
+//   mix aoc.solve <%= @year %> <%= @day %> --lang node
+
+import { readFileSync } from "node:fs";
+
+export const parse = (input) => input.split("\n").filter((line) => line !== "");
+
+export const part1 = (input) => parse(input).length;
+
+export const part2 = (input) => "-";
+
+if (import.meta.main ?? process.argv[1] === new URL(import.meta.url).pathname) {
+  const input = readFileSync(0, "utf8");
+  console.log(part1(input));
+  console.log(part2(input));
+}

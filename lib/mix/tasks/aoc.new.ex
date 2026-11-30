@@ -8,9 +8,11 @@ defmodule Mix.Tasks.Aoc.New do
       mix aoc.new 2026 3
       mix aoc.new 2026 3 --notebook
       mix aoc.new 2026 3 --no-fetch
+      mix aoc.new 2026 3 --lang ruby --lang go   # starters in other languages
 
   Creates `lib/aoc/yYYYY/dayDD.ex` and `test/aoc/yYYYY/dayDD_test.exs`, plus
-  `notebooks/YYYY/dayDD.livemd` with `--notebook`. Existing files are left alone.
+  `notebooks/YYYY/dayDD.livemd` with `--notebook`. `--lang NAME` adds a starter
+  in another language under `other/` (see `Aoc.Polyglot`). Existing files are left alone.
   Downloads the input unless `--no-fetch` is given or the puzzle isn't out yet,
   then regenerates the README index.
   """
@@ -23,7 +25,9 @@ defmodule Mix.Tasks.Aoc.New do
 
   @impl true
   def run(args) do
-    {opts, args} = OptionParser.parse!(args, strict: [notebook: :boolean, fetch: :boolean])
+    {opts, args} =
+      OptionParser.parse!(args, strict: [notebook: :boolean, fetch: :boolean, lang: :keep])
+
     {year, day} = Aoc.Puzzle.from_args(args)
 
     assigns = [
@@ -39,6 +43,11 @@ defmodule Mix.Tasks.Aoc.New do
 
     if opts[:notebook] do
       generate("notebook.livemd.eex", Aoc.Puzzle.notebook_path(year, day), assigns)
+    end
+
+    for name <- Keyword.get_values(opts, :lang) do
+      lang = Aoc.Polyglot.language!(name)
+      generate("other/#{lang.name}.eex", Aoc.Polyglot.path(lang, year, day), assigns)
     end
 
     if Keyword.get(opts, :fetch, true) do

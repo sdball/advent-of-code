@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Rerun a puzzle's tests whenever a source file changes.
+#
+#   bin/watch                        # today's puzzle (in December)
+#   bin/watch 2024 8
+#   bin/watch 2024 8 --include input # extra args go to `mix test`
+#
+# Keep it running in a terminal pane next to your editor. Needs watchexec
+# (`brew install watchexec`).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if ! command -v watchexec >/dev/null; then
+  echo "bin/watch needs watchexec: brew install watchexec" >&2
+  exit 1
+fi
+
+exec watchexec --clear --restart --quiet \
+  --watch lib --watch test --exts ex,exs \
+  -- mix aoc.test "$@"

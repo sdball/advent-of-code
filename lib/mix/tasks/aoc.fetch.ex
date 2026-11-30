@@ -31,7 +31,12 @@ defmodule Mix.Tasks.Aoc.Fetch do
         ])
 
       true ->
-        Aoc.Input.fetch!(year, day)
+        try do
+          Aoc.Input.fetch!(year, day)
+        rescue
+          e in RuntimeError -> Mix.raise(e.message)
+        end
+
         Mix.shell().info([:green, "* fetched ", :reset, Path.relative_to_cwd(path)])
     end
   end

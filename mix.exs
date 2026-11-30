@@ -11,6 +11,10 @@ defmodule Aoc.MixProject do
     ]
   end
 
+  def cli do
+    [preferred_envs: ["aoc.test": :test]]
+  end
+
   def application do
     [
       extra_applications: [:logger]

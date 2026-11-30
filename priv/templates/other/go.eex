@@ -1,0 +1,42 @@
+// <%= @url %>
+//
+// Contract: puzzle input on stdin; print part 1, then part 2, one per line.
+//
+//	(cd other/go && go run ./<%= @year %>/day<%= @pad %>) < inputs/<%= @year %>/<%= @pad %>.txt
+//	mix aoc.solve <%= @year %> <%= @day %> --lang go
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"strings"
+)
+
+func parse(input string) []string {
+	var lines []string
+	for _, line := range strings.Split(input, "\n") {
+		if line != "" {
+			lines = append(lines, line)
+		}
+	}
+	return lines
+}
+
+func part1(input string) any {
+	return len(parse(input))
+}
+
+func part2(input string) any {
+	return "-"
+}
+
+func main() {
+	data, err := io.ReadAll(os.Stdin)
+	if err != nil {
+		panic(err)
+	}
+	input := string(data)
+	fmt.Println(part1(input))
+	fmt.Println(part2(input))
+}

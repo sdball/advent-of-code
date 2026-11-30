@@ -19,8 +19,15 @@ defmodule Mix.Tasks.Aoc.Readme do
     solutions = index_files(root, "lib/aoc/y*/day*.ex", ~r|y(\d{4})/day(\d{2})\.ex$|)
     notebooks = index_files(root, "notebooks/*/day*.livemd", ~r|(\d{4})/day(\d{2})\.livemd$|)
 
+    others =
+      for lang <- Aoc.Polyglot.languages(),
+          {key, path} <- index_files(root, glob(lang.path), regex(lang.path)),
+          reduce: %{} do
+        acc -> Map.update(acc, key, [{lang.name, path}], &(&1 ++ [{lang.name, path}]))
+      end
+
     index =
-      (Map.keys(solutions) ++ Map.keys(notebooks))
+      (Map.keys(solutions) ++ Map.keys(notebooks) ++ Map.keys(others))
       |> Enum.uniq()
       |> Enum.group_by(fn {y, _} -> y end, fn {_, d} -> d end)
       |> Enum.sort_by(fn {y, _} -> -y end)
@@ -31,14 +38,14 @@ defmodule Mix.Tasks.Aoc.Readme do
           |> Enum.map_join("\n", fn day ->
             key = {year, day}
 
-            "| [#{day}](#{Aoc.Puzzle.url(year, day)}) | #{link(solutions[key])} | #{link(notebooks[key])} |"
+            "| [#{day}](#{Aoc.Puzzle.url(year, day)}) | #{link(solutions[key])} | #{link(notebooks[key])} | #{other_links(others[key])} |"
           end)
 
         """
         ### #{year}
 
-        | Day | Solution | Notebook |
-        |----:|----------|----------|
+        | Day | Solution | Notebook | Other |
+        |----:|----------|----------|-------|
         #{rows}
         """
       end)
@@ -61,6 +68,22 @@ defmodule Mix.Tasks.Aoc.Readme do
         [_, y, d] <- [Regex.run(regex, path)],
         into: %{},
         do: {{String.to_integer(y), String.to_integer(d)}, Path.relative_to(path, root)}
+  end
+
+  defp other_links(nil), do: ""
+
+  defp other_links(links),
+    do: Enum.map_join(links, ", ", fn {name, path} -> "[#{name}](#{path})" end)
+
+  # "other/go/:year/day:day/main.go" -> glob and capture regex
+  defp glob(pattern), do: pattern |> String.replace(":year", "*") |> String.replace(":day", "*")
+
+  defp regex(pattern) do
+    pattern
+    |> Regex.escape()
+    |> String.replace(":year", "(\\d{4})")
+    |> String.replace(":day", "(\\d{2})")
+    |> then(&Regex.compile!(&1 <> "$"))
   end
 
   defp link(nil), do: ""

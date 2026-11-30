@@ -1,0 +1,23 @@
+# <%= @url %>
+#
+# Contract: puzzle input on stdin; print part 1, then part 2, one per line.
+#   ruby other/ruby/<%= @year %>/day<%= @pad %>.rb < inputs/<%= @year %>/<%= @pad %>.txt
+#   mix aoc.solve <%= @year %> <%= @day %> --lang ruby
+
+def parse(input)
+  input.lines(chomp: true).reject(&:empty?)
+end
+
+def part1(input)
+  parse(input).size
+end
+
+def part2(input)
+  "-"
+end
+
+if $PROGRAM_NAME == __FILE__
+  input = $stdin.read
+  puts part1(input)
+  puts part2(input)
+end
