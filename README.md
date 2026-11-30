@@ -10,8 +10,9 @@ My [Advent of Code](https://adventofcode.com) solutions for every year, mostly i
 ## Daily loop
 
 ```sh
-mix aoc.new                 # scaffold today's solution + test, fetch input (in December)
+mix aoc.new                 # scaffold today's solution + test, fetch input, fill in the example (in December)
 mix aoc.new 2026 3 --notebook   # a specific day, plus a Livebook that loads the project
+mix aoc.example 2026 3      # after solving part 1: fill in part 2's example and answer
 
 bin/watch 2026 3            # in a side pane: rerun that day's tests on every save
 mix aoc.test 2026 3         # or run them once (extra args go to `mix test`)
@@ -19,7 +20,7 @@ mix aoc.solve               # run today's solution against the real input, with 
 mix test --include input    # check every recorded answer against the real inputs
 ```
 
-Paste the puzzle's example into the generated test and work in red/green until it passes, then `mix aoc.solve` for the real answer. Once an answer is accepted, record it in the test's `puzzle input` block so refactoring can't silently break it.
+The generated test comes with the puzzle's example and its expected answer, taken from the puzzle page (a heuristic: check what it filled in, and paste the example yourself when it finds none). Work in red/green until it passes, then `mix aoc.solve` for the real answer. Once an answer is accepted, record it in the test's `puzzle input` block so refactoring can't silently break it.
 
 `bin/watch` needs [watchexec](https://github.com/watchexec/watchexec) (`brew install watchexec`).
 
@@ -56,7 +57,7 @@ To add a language, add an entry to `Aoc.Polyglot.languages/0` and a starter temp
 
 ## Inputs
 
-Inputs are cached at `inputs/YYYY/DD.txt` and are **gitignored**, because the Advent of Code author asks that inputs not be published.
+Inputs are cached at `inputs/YYYY/DD.txt` (and puzzle pages at `inputs/YYYY/DD.html`) and are **gitignored**, because the Advent of Code author asks that inputs not be published.
 
 To download them, put your adventofcode.com `session` cookie in `AOC_SESSION` or in `~/.config/aoc/session`. Inputs are downloaded once and never re-requested, and nothing is requested before a puzzle unlocks. The site asks automated tools to identify themselves, so set `AOC_USER_AGENT` to something with a way to reach you, such as this repo's URL.
 

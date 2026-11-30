@@ -37,23 +37,29 @@ defmodule Aoc.Input do
       path
     else
       ensure_unlocked!(year, day)
+      body = get!("/#{year}/day/#{day}/input", "#{year} day #{day} input")
+      File.mkdir_p!(Path.dirname(path))
+      File.write!(path, body)
+      path
+    end
+  end
 
-      response =
-        Req.get!("https://adventofcode.com/#{year}/day/#{day}/input",
-          headers: [cookie: "session=#{session!()}", user_agent: user_agent()],
-          redirect: false,
-          retry: false
-        )
+  @doc false
+  # GET an adventofcode.com path with the session cookie; raises on failure.
+  def get!(path, what) do
+    response =
+      Req.get!("https://adventofcode.com" <> path,
+        headers: [cookie: "session=#{session!()}", user_agent: user_agent()],
+        redirect: false,
+        retry: false
+      )
 
-      case response do
-        %{status: 200, body: body} ->
-          File.mkdir_p!(Path.dirname(path))
-          File.write!(path, body)
-          path
+    case response do
+      %{status: 200, body: body} ->
+        body
 
-        %{status: status, body: body} ->
-          raise "could not fetch #{year} day #{day} input (HTTP #{status}): #{String.slice(to_string(body), 0, 200)}"
-      end
+      %{status: status, body: body} ->
+        raise "could not fetch #{what} (HTTP #{status}): #{String.slice(to_string(body), 0, 200)}"
     end
   end
 
@@ -64,7 +70,8 @@ defmodule Aoc.Input do
 
   def unlocked?(year, day), do: DateTime.compare(DateTime.utc_now(), unlocks_at(year, day)) != :lt
 
-  defp ensure_unlocked!(year, day) do
+  @doc false
+  def ensure_unlocked!(year, day) do
     unless unlocked?(year, day) do
       raise "#{year} day #{day} unlocks at #{unlocks_at(year, day)}; not fetching yet"
     end

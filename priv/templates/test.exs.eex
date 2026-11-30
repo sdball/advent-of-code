@@ -3,8 +3,8 @@ defmodule <%= @module %>Test do
 
   alias <%= @module %>
 
-  # Paste the example from <%= @url %>
-  @example """
+  # The example from <%= @url %> (`mix aoc.example` fills these in)
+  @example ~S"""
   """
 
   test "part 1 example" do

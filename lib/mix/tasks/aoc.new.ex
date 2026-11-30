@@ -13,8 +13,9 @@ defmodule Mix.Tasks.Aoc.New do
   Creates `lib/aoc/yYYYY/dayDD.ex` and `test/aoc/yYYYY/dayDD_test.exs`, plus
   `notebooks/YYYY/dayDD.livemd` with `--notebook`. `--lang NAME` adds a starter
   in another language under `other/` (see `Aoc.Polyglot`). Existing files are left alone.
-  Downloads the input unless `--no-fetch` is given or the puzzle isn't out yet,
-  then regenerates the README index.
+  Unless `--no-fetch` is given or the puzzle isn't out yet, downloads the input
+  and fills the test with the example and its answer (see `mix aoc.example`).
+  Then regenerates the README index.
   """
 
   use Mix.Task
@@ -52,6 +53,10 @@ defmodule Mix.Tasks.Aoc.New do
 
     if Keyword.get(opts, :fetch, true) do
       Mix.Task.run("aoc.fetch", [to_string(year), to_string(day)])
+
+      if Aoc.Input.unlocked?(year, day) do
+        Mix.Tasks.Aoc.Example.fill!(year, day, refresh: true)
+      end
     end
 
     Mix.Task.run("aoc.readme", [])
