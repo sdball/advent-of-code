@@ -62,7 +62,7 @@ defmodule Mix.Tasks.Aoc.Solve do
     for part <- if(part, do: [part], else: [1, 2]) do
       case run_part(module, part, input) do
         {:ok, answer, micros} ->
-          Mix.shell().info("  part #{part}: #{inspect(answer)}  (#{format_time(micros)})")
+          Mix.shell().info("  part #{part}: #{show(answer)}  (#{format_time(micros)})")
 
         :unsolved ->
           Mix.shell().info("  part #{part}: not solved")
@@ -152,6 +152,15 @@ defmodule Mix.Tasks.Aoc.Solve do
 
   defp to_answer(answer) when is_binary(answer) or is_integer(answer), do: to_string(answer)
   defp to_answer(answer), do: inspect(answer)
+
+  # Multi-line answers (letters drawn in dots) print as a picture below the label.
+  defp show(answer) when is_binary(answer) do
+    if String.contains?(answer, "\n"),
+      do: "\n" <> String.replace("    " <> answer, "\n", "\n    ") <> "\n ",
+      else: inspect(answer)
+  end
+
+  defp show(answer), do: inspect(answer)
 
   defp mark(answers, reference) do
     answers = answers ++ List.duplicate("-", 2 - length(answers))

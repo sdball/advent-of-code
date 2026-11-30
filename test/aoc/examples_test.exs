@@ -95,6 +95,18 @@ defmodule Aoc.ExamplesTest do
       refute filled =~ "@tag :skip"
     end
 
+    test "part 2 without an example of its own falls back to part 1's" do
+      parts = [
+        %{part: 1, example: nil, answer: nil},
+        %{part: 2, example: nil, answer: "2"}
+      ]
+
+      {filled, _notes} = Examples.fill(@scaffold, parts)
+
+      assert filled =~ "Day01.part2(@example) == 2"
+      refute filled =~ "@example_part2"
+    end
+
     test "leaves edited tests alone, so running again is safe" do
       parts = [
         %{part: 1, example: "a\n", answer: "1"},

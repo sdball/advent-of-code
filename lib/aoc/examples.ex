@@ -40,7 +40,7 @@ defmodule Aoc.Examples do
     part1 = Enum.find(parts, &(&1.part == 1))
 
     own_example? =
-      part.example && !Map.has_key?(part, :example_from) &&
+      part.example != nil and not Map.has_key?(part, :example_from) and
         part.example != (part1 && part1.example)
 
     {contents, example_note, attr} =
@@ -115,7 +115,9 @@ defmodule Aoc.Examples do
     Regex.replace(
       ~r/  @tag :skip\n(  test "part #{part} example")/,
       contents,
-      fn _, test -> test end, global: false)
+      fn _, test -> test end,
+      global: false
+    )
   end
 
   @doc "A test-module heredoc attribute holding `example` verbatim."
