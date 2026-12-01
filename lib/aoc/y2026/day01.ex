@@ -7,27 +7,31 @@ defmodule Aoc.Y2026.Day01 do
 
   def part1(input) do
     input
-    |> parse()
-    |> Enum.frequencies()
-    |> Enum.sort_by(fn {_id, count} -> count end)
+    |> ids_least_to_most_common()
+    # last three
     |> Enum.take(-3)
-    |> Enum.map(fn {id, _count} -> id end)
     |> Enum.product()
   end
 
   def part2(input) do
     input
-    |> parse()
-    |> Enum.frequencies()
-    |> Enum.sort_by(fn {_id, count} -> count end)
+    |> ids_least_to_most_common()
+    # first three
     |> Enum.take(3)
-    |> Enum.map(fn {id, _count} -> id end)
     |> Enum.product()
   end
 
-  def parse(input) do
+  defp parse(input) do
     input
     |> lines()
     |> Enum.map(&String.to_integer/1)
+  end
+
+  defp ids_least_to_most_common(input) do
+    input
+    |> parse()
+    |> Enum.frequencies()
+    |> Enum.sort_by(fn {_id, count} -> count end)
+    |> Enum.map(fn {id, _count} -> id end)
   end
 end
