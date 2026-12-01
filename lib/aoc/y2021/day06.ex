@@ -28,5 +28,5 @@ defmodule Aoc.Y2021.Day06 do
   def next_day({t0, t1, t2, t3, t4, t5, t6, t7, t8}),
     do: {t1, t2, t3, t4, t5, t6, t7 + t0, t8, t0}
 
-  def parse(input), do: integers(input)
+  defp parse(input), do: integers(input)
 end

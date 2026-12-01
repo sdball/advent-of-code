@@ -94,7 +94,7 @@ defmodule Aoc.Y2024.Day06 do
     end
   end
 
-  def parse(input) do
+  defp parse(input) do
     map = Grid.parse(input)
     {map, Grid.find(map, "^")}
   end

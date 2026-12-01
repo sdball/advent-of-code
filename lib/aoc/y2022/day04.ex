@@ -22,7 +22,7 @@ defmodule Aoc.Y2022.Day04 do
   end
 
   # Split on "-" ourselves: `integers/1` would read "2-4" as 2 and -4.
-  def parse(input) do
+  defp parse(input) do
     input
     |> lines()
     |> Enum.map(fn line -> line |> String.split([",", "-"]) |> Enum.map(&String.to_integer/1) end)

@@ -41,5 +41,5 @@ defmodule Aoc.Y2022.Day03 do
   def priority(item) when item in ?a..?z, do: item - ?a + 1
   def priority(item) when item in ?A..?Z, do: item - ?A + 27
 
-  def parse(input), do: input |> lines() |> Enum.map(&String.to_charlist/1)
+  defp parse(input), do: input |> lines() |> Enum.map(&String.to_charlist/1)
 end

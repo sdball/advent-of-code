@@ -32,11 +32,9 @@ defmodule Aoc.Y2023.Day02 do
     end)
   end
 
-  @doc """
-  `{id, pulls}` per game, with every `{count, color}` from every handful.
-  Which handful a pull came from doesn't matter for either part.
-  """
-  def parse(input) do
+  # `{id, pulls}` per game, with every `{count, color}` from every handful.
+  # Which handful a pull came from doesn't matter for either part.
+  defp parse(input) do
     for "Game " <> line <- lines(input) do
       {id, ": " <> handfuls} = Integer.parse(line)
 

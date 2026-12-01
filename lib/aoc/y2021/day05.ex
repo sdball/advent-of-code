@@ -38,7 +38,7 @@ defmodule Aoc.Y2021.Day05 do
   defp span(from, to) when from <= to, do: from..to//1
   defp span(from, to), do: from..to//-1
 
-  def parse(input) do
+  defp parse(input) do
     input
     |> integer_lines()
     |> Enum.map(fn [x1, y1, x2, y2] -> {{x1, y1}, {x2, y2}} end)

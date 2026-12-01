@@ -39,5 +39,5 @@ defmodule Aoc.Y2024.Day04 do
         do: positions
   end
 
-  def parse(input), do: Grid.parse(input)
+  defp parse(input), do: Grid.parse(input)
 end

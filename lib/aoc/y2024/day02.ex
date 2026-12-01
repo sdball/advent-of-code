@@ -27,5 +27,5 @@ defmodule Aoc.Y2024.Day02 do
       Enum.any?(0..(length(levels) - 1), &safe?(List.delete_at(levels, &1)))
   end
 
-  def parse(input), do: integer_lines(input)
+  defp parse(input), do: integer_lines(input)
 end

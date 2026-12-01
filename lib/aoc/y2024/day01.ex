@@ -26,7 +26,7 @@ defmodule Aoc.Y2024.Day01 do
     |> Enum.sum()
   end
 
-  def parse(input) do
+  defp parse(input) do
     input
     |> integer_lines()
     |> Enum.map(&List.to_tuple/1)

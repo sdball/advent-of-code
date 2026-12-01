@@ -46,7 +46,7 @@ defmodule Aoc.Y2021.Day14 do
     end)
   end
 
-  def parse(input) do
+  defp parse(input) do
     [template | rules] = lines(input)
 
     rules =

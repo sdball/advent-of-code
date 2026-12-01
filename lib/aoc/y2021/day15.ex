@@ -33,5 +33,5 @@ defmodule Aoc.Y2021.Day15 do
     end
   end
 
-  def parse(input), do: Grid.parse(input, &String.to_integer/1)
+  defp parse(input), do: Grid.parse(input, &String.to_integer/1)
 end

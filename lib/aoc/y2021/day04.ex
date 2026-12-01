@@ -88,7 +88,7 @@ defmodule Aoc.Y2021.Day04 do
     end)
   end
 
-  def parse(input) do
+  defp parse(input) do
     [numbers | boards] = paragraphs(input)
 
     boards =

@@ -55,5 +55,5 @@ defmodule Aoc.Y2022.Day02 do
   def beats(:paper), do: :rock
   def beats(:scissors), do: :paper
 
-  def parse(input), do: input |> lines() |> Enum.map(&String.split/1)
+  defp parse(input), do: input |> lines() |> Enum.map(&String.split/1)
 end

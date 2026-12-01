@@ -30,7 +30,7 @@ defmodule Aoc.Y2015.Day03 do
     |> then(&[{0, 0} | &1])
   end
 
-  def parse(input) do
+  defp parse(input) do
     for char <- input |> String.trim() |> String.to_charlist() do
       case char do
         ?^ -> {0, 1}

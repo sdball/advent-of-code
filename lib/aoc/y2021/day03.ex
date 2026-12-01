@@ -55,5 +55,5 @@ defmodule Aoc.Y2021.Day03 do
 
   defp columns(report), do: report |> Enum.zip() |> Enum.map(&Tuple.to_list/1)
 
-  def parse(input), do: input |> lines() |> Enum.map(&digits/1)
+  defp parse(input), do: input |> lines() |> Enum.map(&digits/1)
 end

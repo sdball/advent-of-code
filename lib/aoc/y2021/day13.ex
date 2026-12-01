@@ -41,7 +41,7 @@ defmodule Aoc.Y2021.Day13 do
     end)
   end
 
-  def parse(input) do
+  defp parse(input) do
     [dots, folds] = paragraphs(input)
 
     dots = dots |> integer_lines() |> Enum.map(&List.to_tuple/1)

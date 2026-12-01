@@ -55,7 +55,7 @@ defmodule Aoc.Y2021.Day08 do
     |> Map.new()
   end
 
-  def parse(input) do
+  defp parse(input) do
     input
     |> lines()
     |> Enum.map(fn line ->

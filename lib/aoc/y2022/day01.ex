@@ -17,8 +17,8 @@ defmodule Aoc.Y2022.Day01 do
     |> Enum.sum()
   end
 
-  @doc "Total calories carried by each elf."
-  def parse(input) do
+  # Total calories carried by each elf.
+  defp parse(input) do
     input
     |> paragraphs()
     |> Enum.map(&(&1 |> integers() |> Enum.sum()))

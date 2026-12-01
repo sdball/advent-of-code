@@ -27,5 +27,5 @@ defmodule Aoc.Y2021.Day01 do
     |> Enum.count(fn [left, right] -> left < right end)
   end
 
-  def parse(input), do: input |> integers()
+  defp parse(input), do: input |> integers()
 end

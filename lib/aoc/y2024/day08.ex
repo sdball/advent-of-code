@@ -35,7 +35,7 @@ defmodule Aoc.Y2024.Day08 do
     |> Enum.count()
   end
 
-  def parse(input) do
+  defp parse(input) do
     grid = Grid.parse(input)
 
     antennas =

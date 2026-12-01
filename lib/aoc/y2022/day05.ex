@@ -27,11 +27,9 @@ defmodule Aoc.Y2022.Day05 do
     |> Enum.map_join(fn {_number, [top | _]} -> top end)
   end
 
-  @doc """
-  `{stacks, steps}`. Stacks map each stack number to its crates, top first.
-  Each step is `{count, from, to}`.
-  """
-  def parse(input) do
+  # `{stacks, steps}`. Stacks map each stack number to its crates, top first.
+  # Each step is `{count, from, to}`.
+  defp parse(input) do
     # Not `paragraphs/1`: trimming the input would shift the first row of crates.
     [drawing, procedure] = input |> String.replace("\r\n", "\n") |> String.split("\n\n")
 

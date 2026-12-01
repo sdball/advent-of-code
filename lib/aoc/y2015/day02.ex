@@ -39,5 +39,5 @@ defmodule Aoc.Y2015.Day02 do
     wrapping + Enum.product(dimensions)
   end
 
-  def parse(input), do: integer_lines(input)
+  defp parse(input), do: integer_lines(input)
 end

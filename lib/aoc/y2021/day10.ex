@@ -42,5 +42,5 @@ defmodule Aoc.Y2021.Day10 do
     end
   end
 
-  def parse(input), do: input |> lines() |> Enum.map(&String.to_charlist/1)
+  defp parse(input), do: input |> lines() |> Enum.map(&String.to_charlist/1)
 end

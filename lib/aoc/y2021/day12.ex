@@ -35,8 +35,8 @@ defmodule Aoc.Y2021.Day12 do
 
   defp small?(cave), do: cave == String.downcase(cave)
 
-  @doc "Each cave's exits. Nothing leads back into `start`, and nothing leaves `end`."
-  def parse(input) do
+  # Each cave's exits. Nothing leads back into `start`, and nothing leaves `end`.
+  defp parse(input) do
     input
     |> lines()
     |> Enum.flat_map(fn line ->

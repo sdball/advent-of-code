@@ -22,5 +22,5 @@ defmodule Aoc.Y2021.Day07 do
     |> Enum.min()
   end
 
-  def parse(input), do: integers(input)
+  defp parse(input), do: integers(input)
 end

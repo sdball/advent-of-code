@@ -46,8 +46,8 @@ defmodule Aoc.Y2024.Day05 do
   defp pairs([]), do: []
   defp pairs([page | rest]), do: Enum.map(rest, &{page, &1}) ++ pairs(rest)
 
-  @doc "`{rules, updates}`, with the rules as a set of `{before, after}`."
-  def parse(input) do
+  # `{rules, updates}`, with the rules as a set of `{before, after}`.
+  defp parse(input) do
     [rules, updates] = paragraphs(input)
 
     rules =

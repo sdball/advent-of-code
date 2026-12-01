@@ -33,7 +33,7 @@ defmodule Aoc.Y2021.Day02 do
     depth * position
   end
 
-  def parse(input) do
+  defp parse(input) do
     input
     |> lines()
     |> Enum.map(fn
