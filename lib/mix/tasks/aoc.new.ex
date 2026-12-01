@@ -1,8 +1,8 @@
 defmodule Mix.Tasks.Aoc.New do
-  @shortdoc "Scaffolds a solution, test, and (optionally) notebook; fetches input"
+  @shortdoc "Scaffolds a puzzle and fills its test from the page; re-run after each star"
 
   @moduledoc """
-  Scaffolds a puzzle.
+  Scaffolds a puzzle, and keeps its test up to date as you solve it.
 
       mix aoc.new                # today's puzzle (in December)
       mix aoc.new 2026 3
@@ -13,9 +13,17 @@ defmodule Mix.Tasks.Aoc.New do
   Creates `lib/aoc/yYYYY/dayDD.ex` and `test/aoc/yYYYY/dayDD_test.exs`, plus
   `notebooks/YYYY/dayDD.livemd` with `--notebook`. `--lang NAME` adds a starter
   in another language under `other/` (see `Aoc.Polyglot`). Existing files are left alone.
-  Unless `--no-fetch` is given or the puzzle isn't out yet, downloads the input
-  and fills the test with the example and its answer (see `mix aoc.example`).
-  Then regenerates the README index.
+
+  Unless `--no-fetch` is given or the puzzle isn't out yet, it downloads the
+  input and the puzzle page and fills in whatever placeholders the page now
+  answers (see `Aoc.Examples`):
+
+    * at the start: part 1's example and its expected answer
+    * after part 1's star: part 2's example and answer, plus your part 1 answer
+    * after part 2's star: your part 2 answer
+
+  So run it again after each star. Anything you've edited in the test is left
+  alone. Finally it regenerates the README index.
   """
 
   use Mix.Task
@@ -55,7 +63,7 @@ defmodule Mix.Tasks.Aoc.New do
       Mix.Task.run("aoc.fetch", [to_string(year), to_string(day)])
 
       if Aoc.Input.unlocked?(year, day) do
-        Mix.Tasks.Aoc.Example.fill!(year, day, refresh: true)
+        fill_test!(year, day)
       end
     end
 
@@ -67,6 +75,25 @@ defmodule Mix.Tasks.Aoc.New do
       mix test #{Path.relative_to_cwd(Aoc.Puzzle.test_path(year, day))}
       mix aoc.solve #{year} #{day}
     """)
+  end
+
+  defp fill_test!(year, day) do
+    test_path = Aoc.Puzzle.test_path(year, day)
+
+    parts =
+      try do
+        year |> Aoc.Page.read!(day, refresh: true) |> Aoc.Page.parts()
+      rescue
+        e in RuntimeError -> Mix.raise(e.message)
+      end
+
+    {contents, notes} = test_path |> File.read!() |> Aoc.Examples.fill(parts)
+    File.write!(test_path, contents)
+    # e.g. 11420235 -> 11_420_235, so a filled test is already formatted.
+    Mix.Task.run("format", [test_path])
+
+    Mix.shell().info([:green, "* filled ", :reset, Path.relative_to_cwd(test_path)])
+    Enum.each(notes, &Mix.shell().info("    " <> &1))
   end
 
   defp generate(template, target, assigns) do

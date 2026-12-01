@@ -9,7 +9,7 @@ defmodule Aoc.ExamplesTest do
 
     alias Aoc.Y2099.Day01
 
-    # The example from https://adventofcode.com/2099/day/1 (`mix aoc.example` fills these in)
+    # The example from https://adventofcode.com/2099/day/1 (`mix aoc.new` fills these in)
     @example ~S\"""
     \"""
 
@@ -20,6 +20,18 @@ defmodule Aoc.ExamplesTest do
     @tag :skip
     test "part 2 example" do
       assert Day01.part2(@example) == :expected
+    end
+
+    describe "puzzle input" do
+      @describetag :input
+
+      test "part 1" do
+        assert Day01.part1(Aoc.Input.read!(2099, 1)) == :answer
+      end
+
+      test "part 2" do
+        assert Day01.part2(Aoc.Input.read!(2099, 1)) == :answer
+      end
     end
   end
   """
@@ -60,6 +72,16 @@ defmodule Aoc.ExamplesTest do
 
       assert [_, %{part: 2, example: "b\n", answer: "2"} = part2] = Page.parts(html)
       refute Map.has_key?(part2, :example_from)
+    end
+
+    test "attaches each accepted answer to its part" do
+      html =
+        article("<p>For example:</p><pre><code>a</code></pre><p><code><em>1</em></code></p>") <>
+          "<p>Your puzzle answer was <code>11420235</code>.</p>" <>
+          article("<p>For example:</p><pre><code>b</code></pre><p><code><em>2</em></code></p>")
+
+      assert [%{part: 1, accepted: "11420235"}, %{part: 2, accepted: nil}] = Page.parts(html)
+      assert Page.accepted(html) == ["11420235"]
     end
 
     test "no code blocks means no example" do
@@ -117,6 +139,43 @@ defmodule Aoc.ExamplesTest do
       edited = String.replace(once, "== 1", "== 999")
 
       assert {^edited, _} = Examples.fill(edited, parts)
+    end
+
+    test "records accepted answers in the puzzle input tests" do
+      parts = [
+        %{part: 1, example: "a\n", answer: "1", accepted: "11420235"},
+        %{part: 2, example: "a\n", example_from: 1, answer: "2", accepted: "ABC"}
+      ]
+
+      {filled, notes} = Examples.fill(@scaffold, parts)
+
+      assert filled =~ "Day01.part1(Aoc.Input.read!(2099, 1)) == 11420235\n"
+      assert filled =~ ~s|Day01.part2(Aoc.Input.read!(2099, 1)) == "ABC"\n|
+      assert "part 1 puzzle answer: 11420235" in notes
+      refute Enum.any?(notes, &(&1 =~ "after each star"))
+    end
+
+    test "leaves an unaccepted part's answer as a placeholder, with a reminder" do
+      parts = [
+        %{part: 1, example: "a\n", answer: "1", accepted: "7"},
+        %{part: 2, example: "a\n", example_from: 1, answer: "2", accepted: nil}
+      ]
+
+      {filled, notes} = Examples.fill(@scaffold, parts)
+
+      assert filled =~ "Day01.part1(Aoc.Input.read!(2099, 1)) == 7\n"
+      assert filled =~ "Day01.part2(Aoc.Input.read!(2099, 1)) == :answer\n"
+      assert Enum.any?(notes, &(&1 =~ "run `mix aoc.new` again after each star"))
+    end
+
+    test "leaves recorded puzzle answers alone" do
+      parts = [%{part: 1, example: "a\n", answer: "1", accepted: "7"}]
+      edited = String.replace(@scaffold, "read!(2099, 1)) == :answer", "read!(2099, 1)) == 8")
+
+      {filled, _} = Examples.fill(edited, parts)
+
+      assert filled =~ "== 8\n"
+      refute filled =~ "== 7"
     end
 
     test "literal/1 keeps integers bare and quotes everything else" do

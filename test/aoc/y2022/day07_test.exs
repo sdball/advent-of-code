@@ -3,7 +3,7 @@ defmodule Aoc.Y2022.Day07Test do
 
   alias Aoc.Y2022.Day07
 
-  # The example from https://adventofcode.com/2022/day/7 (`mix aoc.example` fills these in)
+  # The example from https://adventofcode.com/2022/day/7 (`mix aoc.new` fills these in)
   @example ~S"""
   $ cd /
   $ ls

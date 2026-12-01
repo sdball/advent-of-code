@@ -4,7 +4,8 @@ defmodule Aoc.Page do
 
   Pages are cached at `inputs/YYYY/DD.html` (gitignored with the inputs, so
   puzzle text is never committed). Part 2 only appears on the page after you
-  solve part 1, so `refresh: true` re-downloads it.
+  solve part 1, and your answers only after you solve each part, so
+  `refresh: true` re-downloads it.
 
   Extracting the example is a heuristic that fits most days:
 
@@ -39,12 +40,15 @@ defmodule Aoc.Page do
 
   @doc """
   One map per part available on the page:
-  `%{part: 1, example: "..." | nil, answer: "14" | nil}`.
+  `%{part: 1, example: "..." | nil, answer: "14" | nil, accepted: "1234" | nil}`.
 
-  A part without its own code block reuses the previous part's example, with
-  `example_from: 1` noting where it came from.
+  `answer` is the example's answer; `accepted` is your puzzle answer, once the
+  site has accepted it. A part without its own code block reuses the previous
+  part's example, with `example_from: 1` noting where it came from.
   """
   def parts(html) do
+    accepted = accepted(html)
+
     ~r{<article class="day-desc">(.*?)</article>}s
     |> Regex.scan(html, capture: :all_but_first)
     |> Enum.with_index(1)
@@ -68,10 +72,21 @@ defmodule Aoc.Page do
           {nil, nil} ->
             %{part: part, example: nil, answer: answer}
         end
+        |> Map.put(:accepted, Enum.at(accepted, part - 1))
 
       {info, if(Map.has_key?(info, :example_from), do: previous, else: info)}
     end)
     |> elem(0)
+  end
+
+  @doc """
+  Your accepted puzzle answers, in part order. The page shows "Your puzzle
+  answer was …" under each part you've solved.
+  """
+  def accepted(html) do
+    ~r{Your puzzle answer was <code>(.*?)</code>}s
+    |> Regex.scan(html, capture: :all_but_first)
+    |> Enum.map(fn [answer] -> answer |> text() |> String.trim() end)
   end
 
   # {:example, code} for the first block introduced as an example,

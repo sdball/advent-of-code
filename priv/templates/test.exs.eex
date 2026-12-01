@@ -3,7 +3,7 @@ defmodule <%= @module %>Test do
 
   alias <%= @module %>
 
-  # The example from <%= @url %> (`mix aoc.example` fills these in)
+  # The example from <%= @url %> (`mix aoc.new` fills these in)
   @example ~S"""
   """
 
@@ -16,7 +16,8 @@ defmodule <%= @module %>Test do
     assert Day<%= @pad %>.part2(@example) == :expected
   end
 
-  # Record accepted answers here so refactors can't silently break them.
+  # Your accepted answers, so refactors can't silently break them.
+  # `mix aoc.new` records each one after you earn its star.
   # Excluded by default; run with `mix test --include input`.
   describe "puzzle input" do
     @describetag :input

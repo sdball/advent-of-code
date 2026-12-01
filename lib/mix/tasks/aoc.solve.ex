@@ -14,6 +14,10 @@ defmodule Mix.Tasks.Aoc.Solve do
       mix aoc.solve 2026 3 --all         # Elixir and every other language, compared
 
   `--input PATH` runs against a different file, e.g. an example you saved.
+
+  Against the real input, each answer is checked against the one the site
+  accepted (from the cached puzzle page): `✓` if it matches, `✗` if not. It
+  also reminds you when the test hasn't recorded your answers yet.
   """
 
   use Mix.Task
@@ -43,7 +47,7 @@ defmodule Mix.Tasks.Aoc.Solve do
         compare(year, day, input_path, langs)
 
       true ->
-        solve_elixir(year, day, input_path, opts[:part])
+        solve_elixir(year, day, input_path, opts[:part], is_nil(opts[:input]))
     end
   end
 
@@ -53,21 +57,58 @@ defmodule Mix.Tasks.Aoc.Solve do
     e in RuntimeError -> Mix.raise(e.message)
   end
 
-  defp solve_elixir(year, day, input_path, part) do
+  defp solve_elixir(year, day, input_path, part, real_input?) do
     module = elixir_module!(year, day)
     input = File.read!(input_path)
+    accepted = if real_input?, do: accepted_answers(year, day), else: []
 
     Mix.shell().info("#{year} day #{day}")
 
     for part <- if(part, do: [part], else: [1, 2]) do
       case run_part(module, part, input) do
         {:ok, answer, micros} ->
-          Mix.shell().info("  part #{part}: #{show(answer)}  (#{format_time(micros)})")
+          check = check(answer, Enum.at(accepted, part - 1))
+          Mix.shell().info("  part #{part}: #{show(answer)}  (#{format_time(micros)})#{check}")
 
         :unsolved ->
           Mix.shell().info("  part #{part}: not solved")
       end
     end
+
+    if real_input? and unrecorded_answers?(year, day) do
+      Mix.shell().info([
+        "\n",
+        :yellow,
+        "Your answers aren't all recorded in the test yet. ",
+        :reset,
+        "After each star, run `mix aoc.new #{year} #{day}` to record it."
+      ])
+    end
+  end
+
+  # From the cached page: no request, so answers accepted since it was last
+  # downloaded aren't known until `mix aoc.new` refreshes it.
+  defp accepted_answers(year, day) do
+    path = Aoc.Page.path(year, day)
+    if File.exists?(path), do: path |> File.read!() |> Aoc.Page.accepted(), else: []
+  end
+
+  defp check(_answer, nil), do: ""
+
+  defp check(answer, accepted) do
+    answer = to_answer(answer)
+
+    cond do
+      # Letters drawn in dots can't be compared with the letters the site accepted.
+      String.contains?(answer, "\n") -> ""
+      answer == accepted -> "  ✓"
+      true -> "  ✗ accepted answer was #{accepted}"
+    end
+  end
+
+  defp unrecorded_answers?(year, day) do
+    path = Aoc.Puzzle.test_path(year, day)
+    File.exists?(path) and File.read!(path) =~ ~r/Aoc\.Input\.read!\(.*\) == :answer$/m
   end
 
   defp compare(year, day, input_path, names) do

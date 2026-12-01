@@ -4,15 +4,17 @@ defmodule Aoc.Examples do
   `Aoc.Page`).
 
   Only untouched placeholders are replaced: an empty `@example`, `== :expected`
-  in an example test, and the `@tag :skip` on the part 2 test. Anything you've
-  edited is left alone, so it's safe to run again, e.g. after solving part 1
-  to pick up part 2.
+  in an example test, the `@tag :skip` on the part 2 test, and `== :answer` in
+  a puzzle input test (with your accepted answer). Anything you've edited is
+  left alone, so it's safe to run again after each star.
   """
 
   @doc """
   Returns `{contents, notes}`: the updated test file and a list of
   human-readable notes about what was filled in or skipped.
   """
+  @answer_placeholder ~r/\.part[12]\(Aoc\.Input\.read!\(\d+, \d+\)\) == :answer$/m
+
   def fill(contents, parts) do
     {contents, notes} =
       Enum.reduce(parts, {contents, []}, fn part, {contents, notes} ->
@@ -21,11 +23,16 @@ defmodule Aoc.Examples do
       end)
 
     notes =
-      if length(parts) < 2,
-        do:
-          notes ++
-            ["part 2 isn't on the page yet; run `mix aoc.example` again after solving part 1"],
-        else: notes
+      cond do
+        length(parts) < 2 ->
+          notes ++ ["part 2 isn't on the page yet; run `mix aoc.new` again after solving part 1"]
+
+        contents =~ @answer_placeholder ->
+          notes ++ ["run `mix aoc.new` again after each star to record your answers"]
+
+        true ->
+          notes
+      end
 
     {contents, notes}
   end
@@ -33,7 +40,8 @@ defmodule Aoc.Examples do
   defp fill_part(contents, %{part: 1} = part, _parts) do
     {contents, example_note} = fill_example(contents, "example", part.example)
     {contents, answer_note} = fill_answer(contents, 1, "@example", part.answer)
-    {contents, Enum.reject([example_note, answer_note], &is_nil/1)}
+    {contents, accepted_note} = fill_accepted(contents, 1, Map.get(part, :accepted))
+    {contents, Enum.reject([example_note, answer_note, accepted_note], &is_nil/1)}
   end
 
   defp fill_part(contents, %{part: 2} = part, parts) do
@@ -53,7 +61,8 @@ defmodule Aoc.Examples do
       end
 
     {contents, answer_note} = fill_answer(contents, 2, attr, part.answer)
-    {contents, Enum.reject([example_note, answer_note], &is_nil/1)}
+    {contents, accepted_note} = fill_accepted(contents, 2, Map.get(part, :accepted))
+    {contents, Enum.reject([example_note, answer_note, accepted_note], &is_nil/1)}
   end
 
   defp fill_part(contents, _part, _parts), do: {contents, []}
@@ -103,6 +112,21 @@ defmodule Aoc.Examples do
         )
 
       {contents, "part #{part} answer: #{literal(answer)}"}
+    else
+      {contents, nil}
+    end
+  end
+
+  # `== :answer` in the puzzle input test becomes the answer the site accepted.
+  defp fill_accepted(contents, _part, nil), do: {contents, nil}
+
+  defp fill_accepted(contents, part, accepted) do
+    placeholder = ~r/(\.part#{part}\(Aoc\.Input\.read!\(\d+, \d+\)\) == ):answer$/m
+
+    if Regex.match?(placeholder, contents) do
+      {Regex.replace(placeholder, contents, fn _, call -> call <> literal(accepted) end,
+         global: false
+       ), "part #{part} puzzle answer: #{literal(accepted)}"}
     else
       {contents, nil}
     end

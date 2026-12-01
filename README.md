@@ -12,15 +12,24 @@ My [Advent of Code](https://adventofcode.com) solutions for every year, mostly i
 ```sh
 mix aoc.new                 # scaffold today's solution + test, fetch input, fill in the example (in December)
 mix aoc.new 2026 3 --notebook   # a specific day, plus a Livebook that loads the project
-mix aoc.example 2026 3      # after solving part 1: fill in part 2's example and answer
 
 bin/watch 2026 3            # in a side pane: rerun that day's tests on every save
 mix aoc.test 2026 3         # or run them once (extra args go to `mix test`)
 mix aoc.solve               # run today's solution against the real input, with timings
+
+mix aoc.new                 # again after each star: records your answer, adds part 2
 mix test --include input    # check every recorded answer against the real inputs
 ```
 
-The generated test comes with the puzzle's example and its expected answer, taken from the puzzle page (a heuristic: check what it filled in, and paste the example yourself when it finds none). Work in red/green until it passes, then `mix aoc.solve` for the real answer. Once an answer is accepted, record it in the test's `puzzle input` block so refactoring can't silently break it.
+`mix aoc.new` is the one command to re-run as you go. It never overwrites files or anything you've edited; it re-downloads the puzzle page and fills in whatever placeholders the page can now answer:
+
+| When you run it | It fills in |
+|-----------------|-------------|
+| at the start | part 1's example and its expected answer |
+| after part 1's star | part 2's example and answer, and your part 1 answer |
+| after part 2's star | your part 2 answer |
+
+The example comes from the puzzle page by heuristic, so check what it filled in, and paste the example yourself when it finds none. Work in red/green until it passes, then `mix aoc.solve` for the real answer. Once you've submitted it, `mix aoc.solve` marks answers the site accepted with `✓` (or `✗` if a later change broke one) and reminds you if the test hasn't recorded them yet.
 
 `bin/watch` needs [watchexec](https://github.com/watchexec/watchexec) (`brew install watchexec`).
 

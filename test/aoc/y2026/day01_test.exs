@@ -3,7 +3,7 @@ defmodule Aoc.Y2026.Day01Test do
 
   alias Aoc.Y2026.Day01
 
-  # The example from https://adventofcode.com/2026/day/1 (`mix aoc.example` fills these in)
+  # The example from https://adventofcode.com/2026/day/1 (`mix aoc.new` fills these in)
   @example ~S"""
   57
   57
@@ -42,11 +42,11 @@ defmodule Aoc.Y2026.Day01Test do
     @describetag :input
 
     test "part 1" do
-      assert Day01.part1(Aoc.Input.read!(2026, 1)) == :answer
+      assert Day01.part1(Aoc.Input.read!(2026, 1)) == 11_420_235
     end
 
     test "part 2" do
-      assert Day01.part2(Aoc.Input.read!(2026, 1)) == :answer
+      assert Day01.part2(Aoc.Input.read!(2026, 1)) == 54_025_476
     end
   end
 end

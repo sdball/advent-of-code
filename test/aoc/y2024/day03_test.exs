@@ -3,7 +3,7 @@ defmodule Aoc.Y2024.Day03Test do
 
   alias Aoc.Y2024.Day03
 
-  # The example from https://adventofcode.com/2024/day/3 (`mix aoc.example` fills these in)
+  # The example from https://adventofcode.com/2024/day/3 (`mix aoc.new` fills these in)
   @example ~S"""
   xmul(2,4)%&mul[3,7]!@^do_not_mul(5,5)+mul(32,64]then(mul(11,8)mul(8,5))
   """
