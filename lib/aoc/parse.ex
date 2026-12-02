@@ -55,4 +55,12 @@ defmodule Aoc.Parse do
   def digits(string) do
     for <<c <- string>>, c in ?0..?9, do: c - ?0
   end
+
+  @doc """
+  Split an input string into a list of characters.
+
+      iex> Aoc.Parse.chars("abcde\\n")
+      ["a", "b", "c", "d", "e"]
+  """
+  def chars(string), do: string |> String.trim() |> String.graphemes()
 end
