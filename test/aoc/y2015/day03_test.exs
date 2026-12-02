@@ -16,7 +16,7 @@ defmodule Aoc.Y2015.Day03Test do
     assert Day03.part2("^v^v^v^v^v") == 11
   end
 
-  # Record accepted answers here so refactors can't silently break them.
+  # Accepted answers recorded to check refactoring attempts
   # Excluded by default; run with `mix test --include input`.
   describe "puzzle input" do
     @describetag :input

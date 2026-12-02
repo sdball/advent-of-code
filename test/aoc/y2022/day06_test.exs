@@ -20,7 +20,7 @@ defmodule Aoc.Y2022.Day06Test do
     for {buffer, _packet, message} <- @examples, do: assert(Day06.part2(buffer) == message)
   end
 
-  # Record accepted answers here so refactors can't silently break them.
+  # Accepted answers recorded to check refactoring attempts
   # Excluded by default; run with `mix test --include input`.
   describe "puzzle input" do
     @describetag :input

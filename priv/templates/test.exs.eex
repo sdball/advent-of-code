@@ -16,7 +16,7 @@ defmodule <%= @module %>Test do
     assert Day<%= @pad %>.part2(@example) == :expected
   end
 
-  # Your accepted answers, so refactors can't silently break them.
+  # Accepted answers recorded to check refactoring attempts
   # `mix aoc.new` records each one after you earn its star.
   # Excluded by default; run with `mix test --include input`.
   describe "puzzle input" do

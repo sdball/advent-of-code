@@ -27,7 +27,7 @@ defmodule Aoc.Y2024.Day08Test do
     assert Day08.part2(@example) == 34
   end
 
-  # Record accepted answers here so refactors can't silently break them.
+  # Accepted answers recorded to check refactoring attempts
   # Excluded by default; run with `mix test --include input`.
   describe "puzzle input" do
     @describetag :input
