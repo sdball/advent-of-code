@@ -18,12 +18,14 @@ defmodule Mix.Tasks.Aoc.New do
   input and the puzzle page and fills in whatever placeholders the page now
   answers (see `Aoc.Examples`):
 
-    * at the start: part 1's example and its expected answer
-    * after part 1's star: part 2's example and answer, plus your part 1 answer
+    * at the start: part 1's examples, each with its expected answer
+    * after part 1's star: part 2's examples and answers, plus your part 1
+      answer; an example part 2 shares with part 1 gets its test alongside
     * after part 2's star: your part 2 answer
 
-  So run it again after each star. Anything you've edited in the test is left
-  alone. Finally it regenerates the README index.
+  Each example gets its own `describe`. An answer the page doesn't make clear
+  is left as `:expected` to fill in. So run it again after each star. Anything
+  you've edited in the test is left alone. Finally it regenerates the README index.
   """
 
   use Mix.Task

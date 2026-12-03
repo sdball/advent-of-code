@@ -10,7 +10,7 @@ My [Advent of Code](https://adventofcode.com) solutions for every year, mostly i
 ## Daily loop
 
 ```sh
-mix aoc.new                 # scaffold today's solution + test, fetch input, fill in the example (in December)
+mix aoc.new                 # scaffold today's solution + test, fetch input, fill in the examples (in December)
 mix aoc.new 2026 3 --notebook   # a specific day, plus a Livebook that loads the project
 
 bin/watch 2026 3            # in a side pane: rerun that day's tests on every save
@@ -25,11 +25,11 @@ mix test --include input    # check every recorded answer against the real input
 
 | When you run it | It fills in |
 |-----------------|-------------|
-| at the start | part 1's example and its expected answer |
-| after part 1's star | part 2's example and answer, and your part 1 answer |
+| at the start | part 1's examples and their expected answers |
+| after part 1's star | part 2's examples and answers, and your part 1 answer |
 | after part 2's star | your part 2 answer |
 
-The example comes from the puzzle page by heuristic, so check what it filled in, and paste the example yourself when it finds none. Work in red/green until it passes, then `mix aoc.solve` for the real answer. Once you've submitted it, `mix aoc.solve` marks answers the site accepted with `✓` (or `✗` if a later change broke one) and reminds you if the test hasn't recorded them yet.
+The examples come from the puzzle page by heuristic, each in its own `describe` (part 2's tests go alongside part 1's when they share an input). An answer it can't pin down is left as `:expected`, so check what it filled in, fill in any blanks, and paste an example yourself when it finds none. Work in red/green until it passes, then `mix aoc.solve` for the real answer. Once you've submitted it, `mix aoc.solve` marks answers the site accepted with `✓` (or `✗` if a later change broke one) and reminds you if the test hasn't recorded them yet.
 
 `bin/watch` needs [watchexec](https://github.com/watchexec/watchexec) (`brew install watchexec`).
 

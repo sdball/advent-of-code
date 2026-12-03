@@ -3,25 +3,33 @@ defmodule Aoc.Examples do
   Fills a puzzle's test file with examples and answers from its page (see
   `Aoc.Page`).
 
-  Each example gets its own `describe "example N"` with an `@input` heredoc and
-  the tests that use it. Only untouched placeholders are replaced: an empty
-  `@input` in `describe "example 1"`, `== :expected` in an example test, the
-  `@tag :skip` on the part 2 test (moved to a new `describe "example 2"` when
-  part 2 has its own example), and `== :answer` in a puzzle input test (with
-  your accepted answer). Anything you've edited is left alone, so it's safe to
-  run again after each star.
+  Each example gets its own `describe "example N"` with an `@input` and the
+  tests that use it. An example is placed by its input: if a describe already
+  holds that input, the part's test goes in it (filling in a `== :expected`
+  placeholder test, or added alongside the other part's); otherwise a new
+  describe is added after the last example. So when part 2 reuses some of part
+  1's examples, its tests sit next to part 1's.
+
+  An answer the page doesn't make clear stays `:expected`, for you to fill in.
+  `== :answer` in a puzzle input test becomes your accepted answer. Anything
+  you've edited is left alone, so it's safe to run again after each star.
   """
+
+  @answer_placeholder ~r/\.part[12]\(Aoc\.Input\.read!\(\d+, \d+\)\) == :answer$/m
+
+  @part2_placeholder ~r/\n    @tag :skip\n    test "part 2" do\n      assert \w+\.part2\(@input\) == :expected\n    end\n/
+  @before_puzzle_input ~r/^(?:  #.*\n)*  describe "puzzle input"/m
+  @example_describe ~r/^  describe "example (\d+)" do\n.*?^  end\n/ms
+  @input_attr ~r/^    @input (~S"""\n.*?^    """|"(?:[^"\\]|\\.)*")/ms
 
   @doc """
   Returns `{contents, notes}`: the updated test file and a list of
   human-readable notes about what was filled in or skipped.
   """
-  @answer_placeholder ~r/\.part[12]\(Aoc\.Input\.read!\(\d+, \d+\)\) == :answer$/m
-
   def fill(contents, parts) do
     {contents, notes} =
       Enum.reduce(parts, {contents, []}, fn part, {contents, notes} ->
-        {contents, new_notes} = fill_part(contents, part, parts)
+        {contents, new_notes} = fill_part(contents, part)
         {contents, notes ++ new_notes}
       end)
 
@@ -40,72 +48,152 @@ defmodule Aoc.Examples do
     {contents, notes}
   end
 
-  defp fill_part(contents, %{part: 1} = part, _parts) do
-    {contents, example_note} = fill_example(contents, part.example)
-    {contents, answer_note} = fill_answer(contents, 1, part.answer)
-    {contents, accepted_note} = fill_accepted(contents, 1, Map.get(part, :accepted))
-    {contents, Enum.reject([example_note, answer_note, accepted_note], &is_nil/1)}
+  defp fill_part(contents, %{part: part} = info) when part in [1, 2] do
+    {contents, example_notes} = fill_examples(contents, part, info.examples)
+    {contents, accepted_note} = fill_accepted(contents, part, Map.get(info, :accepted))
+    {contents, example_notes ++ List.wrap(accepted_note)}
   end
 
-  defp fill_part(contents, %{part: 2} = part, parts) do
-    part1 = Enum.find(parts, &(&1.part == 1))
+  defp fill_part(contents, _part), do: {contents, []}
 
-    own_example? =
-      part.example != nil and not Map.has_key?(part, :example_from) and
-        part.example != (part1 && part1.example)
-
-    {contents, example_note} =
-      if own_example?, do: add_part2_example(contents, part.example), else: {contents, nil}
-
-    {contents, answer_note} = fill_answer(contents, 2, part.answer)
-    {contents, accepted_note} = fill_accepted(contents, 2, Map.get(part, :accepted))
-    {contents, Enum.reject([example_note, answer_note, accepted_note], &is_nil/1)}
+  defp fill_examples(contents, part, []) do
+    if part == 1 and untouched_example_1?(contents),
+      do: {contents, ["no example found on the page; paste it in"]},
+      else: {contents, []}
   end
 
-  defp fill_part(contents, _part, _parts), do: {contents, []}
+  defp fill_examples(contents, part, examples) do
+    contents = if part == 1, do: start_example_1(contents, hd(examples).input), else: contents
 
-  # An empty `@input """ """` (with or without ~S) in `describe "example 1"`
-  # becomes the example.
-  defp fill_example(contents, nil),
-    do: {contents, "no example found on the page; paste it in"}
+    {placed, contents} = Enum.map_reduce(examples, contents, &place(&2, part, &1))
 
-  defp fill_example(contents, example) do
-    placeholder = ~r/^    @input (~S)?"""\n    """\n/m
+    # Part 2's examples are placed by their inputs, so the skipped part 2
+    # placeholder test in example 1 isn't needed (unless example 1 got one).
+    contents =
+      if part == 2,
+        do: String.replace(contents, @part2_placeholder, "", global: false),
+        else: contents
 
-    if Regex.match?(placeholder, contents) do
-      {Regex.replace(placeholder, contents, fn _, _ -> heredoc("input", example) end,
-         global: false
-       ), "part 1 example: #{line_count(example)} lines"}
+    {contents, notes(part, examples, placed)}
+  end
+
+  defp notes(part, examples, placed) do
+    added = Enum.count(placed, &(&1 != :kept))
+
+    if added == 0 do
+      []
     else
-      {contents, nil}
+      blanks = Enum.count(examples, &is_nil(&1.answer))
+      alongside = Enum.count(placed, &(&1 in [:alongside, :filled]))
+
+      where =
+        if part == 2 and alongside > 0,
+          do: " (#{alongside} alongside part 1's, #{added - alongside} new)",
+          else: ""
+
+      ["part #{part}: #{added} example#{if added == 1, do: "", else: "s"}#{where}"] ++
+        if blanks > 0,
+          do: [
+            "part #{part}: #{blanks} answer#{if blanks == 1, do: "", else: "s"} not clear from the page; fill in :expected"
+          ],
+          else: []
     end
   end
 
-  # Part 2 has its own example: take the untouched part 2 test out of
-  # `describe "example 1"` and put it in a new `describe "example N"` holding
-  # that example, after the last example (just above the puzzle input tests).
-  @part2_placeholder ~r/\n    @tag :skip\n(    test "part 2" do\n      assert \w+\.part2\(@input\) == :expected\n    end\n)(?=  end\n)/
-  @before_puzzle_input ~r/^(?:  #.*\n)*  describe "puzzle input"/m
+  defp untouched_example_1?(contents) do
+    Enum.any?(describes(contents), fn {name, _block, input} -> name == "1" and input == "" end)
+  end
 
-  defp add_part2_example(contents, example) do
-    with [_, test] <- Regex.run(@part2_placeholder, contents),
-         true <- Regex.match?(@before_puzzle_input, contents) do
-      name = "example #{next_example_number(contents)}"
-
-      block =
-        ~s(  describe "#{name}" do\n) <> heredoc("input", example) <> "\n" <> test <> "  end\n\n"
-
-      contents =
-        contents
-        |> String.replace(@part2_placeholder, "", global: false)
-        |> then(
-          &Regex.replace(@before_puzzle_input, &1, fn rest -> block <> rest end, global: false)
+  # The template's example 1 has an empty @input: give it the first example.
+  defp start_example_1(contents, input) do
+    case Enum.find(describes(contents), fn {name, _, input} -> name == "1" and input == "" end) do
+      {_, block, _} ->
+        String.replace(
+          contents,
+          block,
+          Regex.replace(
+            @input_attr,
+            block,
+            fn _, _ -> String.trim_trailing(input_source(input)) end,
+            global: false
+          ),
+          global: false
         )
 
-      {contents, ~s|part 2 example: its own (describe "#{name}")|}
-    else
-      _ -> {contents, nil}
+      nil ->
+        contents
     end
+  end
+
+  # `{outcome, contents}`: :filled a placeholder test, :alongside another
+  # part's test, :new describe, or :kept what was already there.
+  defp place(contents, part, example) do
+    test = test_source(module(contents), part, example.answer)
+    key = String.trim_trailing(example.input)
+
+    case Enum.find(describes(contents), fn {_, _, input} -> String.trim_trailing(input) == key end) do
+      {_name, block, _input} ->
+        existing =
+          ~r/(?:    @tag :skip\n)?    test "part #{part}" do\n      assert \w+\.part#{part}\(@input\) == (.*)\n    end\n/
+
+        case Regex.run(existing, block) do
+          [whole, ":expected"] ->
+            {:filled,
+             String.replace(contents, block, String.replace(block, whole, test), global: false)}
+
+          [_whole, _answer] ->
+            {:kept, contents}
+
+          nil ->
+            with_test = String.replace_suffix(block, "  end\n", "\n" <> test <> "  end\n")
+            {:alongside, String.replace(contents, block, with_test, global: false)}
+        end
+
+      nil ->
+        describe =
+          ~s(  describe "example #{next_example_number(contents)}" do\n) <>
+            input_source(example.input) <> "\n" <> test <> "  end\n\n"
+
+        {:new,
+         Regex.replace(@before_puzzle_input, contents, fn rest -> describe <> rest end,
+           global: false
+         )}
+    end
+  end
+
+  # Every `describe "example N"` as `{"N", block, input}`.
+  defp describes(contents) do
+    for [block, name] <- Regex.scan(@example_describe, contents) do
+      input =
+        case Regex.run(@input_attr, block, capture: :all_but_first) do
+          [source] -> source |> Code.eval_string() |> elem(0)
+          nil -> nil
+        end
+
+      {name, block, input}
+    end
+  end
+
+  defp module(contents) do
+    case Regex.run(~r/assert (\w+)\.part[12]\(/, contents, capture: :all_but_first) do
+      [module] -> module
+      nil -> "Solution"
+    end
+  end
+
+  defp test_source(module, part, answer) do
+    """
+        test "part #{part}" do
+          assert #{module}.part#{part}(@input) == #{if answer, do: literal(answer), else: ":expected"}
+        end
+    """
+  end
+
+  # A block of lines as a heredoc; an inline one-liner (no newline) as a string.
+  defp input_source(input) do
+    if String.contains?(input, "\n"),
+      do: heredoc("input", input),
+      else: "    @input #{inspect(input)}\n"
   end
 
   defp next_example_number(contents) do
@@ -114,31 +202,6 @@ defmodule Aoc.Examples do
     |> Enum.map(fn [n] -> String.to_integer(n) end)
     |> Enum.max(fn -> 0 end)
     |> Kernel.+(1)
-  end
-
-  defp fill_answer(contents, part, nil),
-    do:
-      {contents,
-       if(placeholder?(contents, part), do: "part #{part} answer: not found; fill in :expected")}
-
-  defp fill_answer(contents, part, answer) do
-    if placeholder?(contents, part) do
-      contents =
-        contents
-        |> unskip(part)
-        |> then(
-          &Regex.replace(
-            ~r/(\.part#{part}\(@input\) == ):expected/,
-            &1,
-            fn _, call -> call <> literal(answer) end,
-            global: false
-          )
-        )
-
-      {contents, "part #{part} answer: #{literal(answer)}"}
-    else
-      {contents, nil}
-    end
   end
 
   # `== :answer` in the puzzle input test becomes the answer the site accepted.
@@ -154,18 +217,6 @@ defmodule Aoc.Examples do
     else
       {contents, nil}
     end
-  end
-
-  defp placeholder?(contents, part),
-    do: contents =~ ~r/\.part#{part}\(@input\) == :expected/
-
-  defp unskip(contents, part) do
-    Regex.replace(
-      ~r/    @tag :skip\n(    test "part #{part}" do\n      assert \w+\.part#{part}\(@input\))/,
-      contents,
-      fn _, test -> test end,
-      global: false
-    )
   end
 
   @doc "A heredoc attribute, indented to sit inside a `describe`, holding `example` verbatim."
@@ -186,6 +237,4 @@ defmodule Aoc.Examples do
   def literal(answer) do
     if answer =~ ~r/^-?\d+$/, do: answer, else: inspect(answer)
   end
-
-  defp line_count(example), do: example |> String.split("\n", trim: true) |> length()
 end
