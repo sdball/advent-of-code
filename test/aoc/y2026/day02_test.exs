@@ -4,48 +4,31 @@ defmodule Aoc.Y2026.Day02Test do
   alias Aoc.Y2026.Day02
 
   # The examples from https://adventofcode.com/2026/day/2
-  # Part 1
-  @example1 ~S"obbvb"
-  @example2 ~S"roygbv"
-  @example3 ~S"vbgyor"
-  @example4 ~S"vvvvvv"
-
-  # Part 2
-  @example5 ~S"rybryb"
-  @example6 ~S"vrvbvg"
-  @example7 ~S"groovyyoyo"
-  @example8 ~S"roygbvroygbvroygbv"
-
-  test "part 1 example 1" do
-    assert Day02.part1(@example1) == 16
+  # Each example's input is also its test's name.
+  describe "part 1 examples" do
+    for {input, expected} <- [
+          {"obbvb", 16},
+          {"roygbv", 11},
+          {"vbgyor", 30},
+          {"vvvvvv", 35}
+        ] do
+      test input do
+        assert Day02.part1(unquote(input)) == unquote(expected)
+      end
+    end
   end
 
-  test "part 1 example 2" do
-    assert Day02.part1(@example2) == 11
-  end
-
-  test "part 1 example 3" do
-    assert Day02.part1(@example3) == 30
-  end
-
-  test "part 1 example 4" do
-    assert Day02.part1(@example4) == 35
-  end
-
-  test "part 2 example 1" do
-    assert Day02.part2(@example5) == 32
-  end
-
-  test "part 2 example 2" do
-    assert Day02.part2(@example6) == 33
-  end
-
-  test "part 2 example 3" do
-    assert Day02.part2(@example7) == 55
-  end
-
-  test "part 2 example 4" do
-    assert Day02.part2(@example8) == 103
+  describe "part 2 examples" do
+    for {input, expected} <- [
+          {"rybryb", 32},
+          {"vrvbvg", 33},
+          {"groovyyoyo", 55},
+          {"roygbvroygbvroygbv", 103}
+        ] do
+      test input do
+        assert Day02.part2(unquote(input)) == unquote(expected)
+      end
+    end
   end
 
   # Accepted answers recorded to check refactoring attempts
