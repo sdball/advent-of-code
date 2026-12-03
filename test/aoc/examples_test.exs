@@ -3,38 +3,17 @@ defmodule Aoc.ExamplesTest do
 
   alias Aoc.{Examples, Page}
 
-  @scaffold """
-  defmodule Aoc.Y2099.Day01Test do
-    use ExUnit.Case, async: true
-
-    alias Aoc.Y2099.Day01
-
-    # The example from https://adventofcode.com/2099/day/1 (`mix aoc.new` fills these in)
-    @example ~S\"""
-    \"""
-
-    test "part 1 example" do
-      assert Day01.part1(@example) == :expected
-    end
-
-    @tag :skip
-    test "part 2 example" do
-      assert Day01.part2(@example) == :expected
-    end
-
-    describe "puzzle input" do
-      @describetag :input
-
-      test "part 1" do
-        assert Day01.part1(Aoc.Input.read!(2099, 1)) == :answer
-      end
-
-      test "part 2" do
-        assert Day01.part2(Aoc.Input.read!(2099, 1)) == :answer
-      end
-    end
-  end
-  """
+  # The real template, so these tests follow any change to it.
+  @scaffold EEx.eval_file(
+              Path.expand("../../priv/templates/test.exs.eex", __DIR__),
+              assigns: [
+                module: "Aoc.Y2099.Day01",
+                pad: "01",
+                year: 2099,
+                day: 1,
+                url: "https://adventofcode.com/2099/day/1"
+              ]
+            )
 
   defp article(body), do: ~s(<article class="day-desc">#{body}</article>)
 
@@ -95,16 +74,18 @@ defmodule Aoc.ExamplesTest do
       {filled, notes} =
         Examples.fill(@scaffold, [%{part: 1, example: "  a b\n\nc\n", answer: "14"}])
 
-      assert filled =~ ~s(  @example ~S"""\n    a b\n\n  c\n  """\n)
-      assert filled =~ "Day01.part1(@example) == 14"
-      assert filled =~ ~s(@tag :skip\n  test "part 2 example")
+      assert filled =~ ~s(    @input ~S"""\n      a b\n\n    c\n    """\n)
+      assert filled =~ "Day01.part1(@input) == 14"
+      assert filled =~ ~s(@tag :skip\n    test "part 2")
       assert Enum.any?(notes, &(&1 =~ "part 2 isn't on the page yet"))
 
-      {module_example, _} = Code.eval_string(~s(~S"""\n    a b\n\n  c\n  """), [], __ENV__)
+      {module_example, _} =
+        Code.eval_string(~s(~S"""\n      a b\n\n    c\n    """), [], __ENV__)
+
       assert module_example == "  a b\n\nc\n"
     end
 
-    test "fills part 2 with its own example, unskipping the test" do
+    test "fills part 2 with its own example in a new describe, unskipping the test" do
       parts = [
         %{part: 1, example: "a\n", answer: "1"},
         %{part: 2, example: "b\n", answer: "CMZ"}
@@ -112,9 +93,61 @@ defmodule Aoc.ExamplesTest do
 
       {filled, _notes} = Examples.fill(@scaffold, parts)
 
-      assert filled =~ ~s(@example_part2 ~S"""\n  b\n  """)
-      assert filled =~ ~s|Day01.part2(@example_part2) == "CMZ"|
+      assert filled =~ """
+               describe "example 1" do
+                 @input ~S\"""
+                 a
+                 \"""
+
+                 test "part 1" do
+                   assert Day01.part1(@input) == 1
+                 end
+               end
+
+               describe "example 2" do
+                 @input ~S\"""
+                 b
+                 \"""
+
+                 test "part 2" do
+                   assert Day01.part2(@input) == "CMZ"
+                 end
+               end
+             """
+
       refute filled =~ "@tag :skip"
+      # Running again changes nothing.
+      assert {^filled, _} = Examples.fill(filled, parts)
+    end
+
+    test "part 2's own example goes after any examples added by hand" do
+      by_hand = """
+        describe "example 2" do
+          @input ~S\"""
+          c
+          \"""
+
+          test "part 1" do
+            assert Day01.part1(@input) == 5
+          end
+        end
+
+      """
+
+      scaffold =
+        String.replace(@scaffold, "  # Accepted answers", by_hand <> "  # Accepted answers")
+
+      parts = [
+        %{part: 1, example: "a\n", answer: "1"},
+        %{part: 2, example: "b\n", answer: "2"}
+      ]
+
+      {filled, notes} = Examples.fill(scaffold, parts)
+
+      assert filled =~ ~r/"example 1".*"example 2".*"example 3".*"puzzle input"/s
+      assert filled =~ ~s(describe "example 3" do\n    @input ~S"""\n    b\n)
+      assert filled =~ "Day01.part2(@input) == 2"
+      assert ~s|part 2 example: its own (describe "example 3")| in notes
     end
 
     test "part 2 without an example of its own falls back to part 1's" do
@@ -125,8 +158,8 @@ defmodule Aoc.ExamplesTest do
 
       {filled, _notes} = Examples.fill(@scaffold, parts)
 
-      assert filled =~ "Day01.part2(@example) == 2"
-      refute filled =~ "@example_part2"
+      assert filled =~ "Day01.part2(@input) == 2"
+      refute filled =~ "example 2"
     end
 
     test "leaves edited tests alone, so running again is safe" do

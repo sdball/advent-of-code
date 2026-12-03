@@ -3,17 +3,21 @@ defmodule <%= @module %>Test do
 
   alias <%= @module %>
 
-  # The example from <%= @url %> (`mix aoc.new` fills these in)
-  @example ~S"""
-  """
+  # Examples from <%= @url %> (`mix aoc.new` fills these in)
+  # One describe per example: @input is redefined in each, and the tests
+  # below it read that example's input.
+  describe "example 1" do
+    @input ~S"""
+    """
 
-  test "part 1 example" do
-    assert Day<%= @pad %>.part1(@example) == :expected
-  end
+    test "part 1" do
+      assert Day<%= @pad %>.part1(@input) == :expected
+    end
 
-  @tag :skip
-  test "part 2 example" do
-    assert Day<%= @pad %>.part2(@example) == :expected
+    @tag :skip
+    test "part 2" do
+      assert Day<%= @pad %>.part2(@input) == :expected
+    end
   end
 
   # Accepted answers recorded to check refactoring attempts
