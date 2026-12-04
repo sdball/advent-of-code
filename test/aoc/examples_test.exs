@@ -65,6 +65,36 @@ defmodule Aoc.ExamplesTest do
              ]
     end
 
+    test "prose that takes an example's lines one at a time makes each an example" do
+      html =
+        article("""
+        <p>For example:</p><pre><code>aab
+        ?b
+        ccc</code></pre>
+        <p>So <code>aab</code> needs <code>aab</code>, which is <code><em>3</em></code>.</p>
+        <p>The line <code>?b</code> needs <em>one</em>, like <code>b</code> (or <em>any</em> other).</p>
+        <p>In total, that's <code><em>5</em></code>.</p>
+        """)
+
+      assert examples(html) == [
+               %{input: "aab\n?b\nccc\n", answer: "5"},
+               %{input: "aab", answer: "3"},
+               %{input: "?b", answer: "1"}
+             ]
+    end
+
+    test "one line named with an answer is an aside, not a walkthrough" do
+      html =
+        article("""
+        <p>For example:</p><pre><code>aab
+        ccc</code></pre>
+        <p>The line <code>aab</code> counts <code><em>3</em></code>.</p>
+        <p>In total, that's <code><em>5</em></code>.</p>
+        """)
+
+      assert examples(html) == [%{input: "aab\nccc\n", answer: "5"}]
+    end
+
     test "list items introduced as examples hold an input and its answer" do
       html =
         article("""

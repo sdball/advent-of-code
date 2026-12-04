@@ -16,6 +16,10 @@ defmodule Aoc.Page do
     * its answer is the last `<code><em>…</em></code>` before the next
       example, unless the lead-in states the answer up front ("This map
       contains **5** squares:"), as some days do for every example
+    * when the text then walks through the example's lines one by one, each
+      paragraph naming one line and stating one answer ("The barcode
+      `o??v???y` requires a minimum of *five*"), each of those lines becomes
+      an example too, if at least two do
     * a part with no examples of its own reuses the previous part's; part 1
       with none falls back to its first block
 
@@ -103,6 +107,8 @@ defmodule Aoc.Page do
     end)
   end
 
+  @number_words ~w(one two three four five six seven eight nine ten eleven twelve)
+
   # Examples, in page order. Two layouts:
   #
   #   * answer after (most days): blocks introduced by text that mentions an
@@ -143,15 +149,49 @@ defmodule Aoc.Page do
 
     found
     |> Enum.with_index()
-    |> Enum.map(fn
-      {{i, input, :after}, n} ->
-        stop = Enum.find(Enum.drop(starts, n + 1), length(nodes), &(&1 > i))
-        %{input: input, answer: nodes |> Enum.slice((i + 1)..(stop - 1)//1) |> last_answer()}
-
-      {{_i, input, answer}, _n} ->
-        %{input: input, answer: answer}
+    |> Enum.flat_map(fn {{i, input, answer}, n} ->
+      stop = Enum.find(Enum.drop(starts, n + 1), length(nodes), &(&1 > i))
+      between = Enum.slice(nodes, (i + 1)..(stop - 1)//1)
+      answer = if answer == :after, do: last_answer(between), else: answer
+      [%{input: input, answer: answer} | line_examples(input, between)]
     end)
   end
+
+  # Some days walk through an example's lines one at a time before giving the
+  # total: "The next barcode, `?rv`, ... would cost only **2**", "The barcode
+  # `o??v???y` requires a minimum of *five* instructions". Each paragraph that
+  # names exactly one line of the example and states exactly one answer makes
+  # that line an example of its own, when at least two lines get one; a single
+  # match is more likely an aside than a walkthrough.
+  defp line_examples(input, between) do
+    lines = String.split(input, "\n", trim: true)
+
+    found =
+      for {:p, p} <- between,
+          [line] <- [p |> codes() |> Enum.filter(&(&1 in lines)) |> Enum.uniq()],
+          [answer] <- [answers(p) ++ word_answers(p)] do
+        %{input: line, answer: answer}
+      end
+      |> Enum.uniq_by(& &1.input)
+
+    if length(lines) > 1 and length(found) >= 2, do: found, else: []
+  end
+
+  defp codes(html) do
+    ~r{<code>([^<]+)</code>}
+    |> Regex.scan(html, capture: :all_but_first)
+    |> Enum.map(fn [code] -> text(code) end)
+  end
+
+  # An answer in emphasized words: "a minimum of <em>five</em> instructions".
+  defp word_answers(html) do
+    ~r{<em>(#{Enum.join(@number_words, "|")})</em>}i
+    |> Regex.scan(html, capture: :all_but_first)
+    |> Enum.map(fn [word] -> number_word(word) end)
+  end
+
+  defp number_word(word),
+    do: to_string(Enum.find_index(@number_words, &(&1 == String.downcase(word))) + 1)
 
   defp step(:pre, {:pre, pre}, i, {found, {_, intro} = lead, forward?}) do
     stated = stated_answer(intro)
@@ -217,8 +257,6 @@ defmodule Aoc.Page do
              ~r/example (above|from before|from earlier)|(above|same|previous|earlier|first|original) example|(in|through|for) this example|\bthe example\b/i)
   end
 
-  @number_words ~w(one two three four five six seven eight nine ten eleven twelve)
-
   # The answer a lead-in states for the blocks after it, from its last
   # sentence, which ends with a colon: "This map contains **5** squares:" or
   # "each of these maps contains one square:".
@@ -234,7 +272,7 @@ defmodule Aoc.Page do
         answer
 
       match = Regex.run(~r/\b(?:contains?|has|have|is|are)\s+(#{words})\b/i, text(sentence)) ->
-        to_string(Enum.find_index(@number_words, &(&1 == String.downcase(List.last(match)))) + 1)
+        number_word(List.last(match))
 
       true ->
         nil
