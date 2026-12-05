@@ -23,6 +23,13 @@ defmodule Aoc.Page do
     * a part with no examples of its own reuses the previous part's; part 1
       with none falls back to its first block
 
+  Given your puzzle input, a block that isn't in its shape (see
+  `fits_input?/2`) isn't an example, however the text introduces it: an
+  example input goes through the same solution as the puzzle input, so it's
+  written in the same characters, where an illustration of the answer usually
+  isn't. Its answer then goes to the example before it. If none of a part's
+  candidates fit, the shape can't tell them apart, so they all stay.
+
   When an answer isn't clear it's left out, so the test gets a placeholder,
   not a wrong number. Still, check what lands in the test.
   """
@@ -54,9 +61,12 @@ defmodule Aoc.Page do
   a blank to fill in than a wrong number. `accepted` is your puzzle answer,
   once the site has accepted it. A part with no examples of its own reuses the
   previous part's, with `examples_from: 1` noting where they came from.
+
+  Pass `input:` your puzzle input to drop blocks that don't fit its shape.
   """
-  def parts(html) do
+  def parts(html, opts \\ []) do
     accepted = accepted(html)
+    shape = if input = opts[:input], do: shape(input)
 
     ~r{<article class="day-desc">(.*?)</article>}s
     |> Regex.scan(html, capture: :all_but_first)
@@ -65,7 +75,7 @@ defmodule Aoc.Page do
       nodes = nodes(article)
 
       info =
-        case {examples(nodes), previous} do
+        case {examples(nodes, shape), previous} do
           {[_ | _] = examples, _} ->
             %{part: part, examples: examples}
 
@@ -77,7 +87,7 @@ defmodule Aoc.Page do
             }
 
           {[], nil} ->
-            %{part: part, examples: first_block(nodes)}
+            %{part: part, examples: first_block(nodes, shape)}
         end
         |> Map.put(:accepted, Enum.at(accepted, part - 1))
 
@@ -120,7 +130,11 @@ defmodule Aoc.Page do
   #
   # Plus list items introduced as examples that hold an input and an
   # emphasized answer inline ("`roygbv` would travel a total of **11**").
-  defp examples(nodes) do
+  #
+  # With the puzzle input's shape, examples that don't fit it are dropped (see
+  # `fitting/2`) before answers are placed, so the answer after a dropped one
+  # goes to the example before it.
+  defp examples(nodes, shape) do
     {found, _intro, _forward?} =
       nodes
       |> Enum.with_index()
@@ -144,7 +158,7 @@ defmodule Aoc.Page do
           step(elem(node, 0), node, i, acc)
       end)
 
-    found = Enum.reverse(found)
+    found = found |> Enum.reverse() |> fitting(shape)
     starts = Enum.map(found, fn {i, _, _} -> i end)
 
     found
@@ -295,11 +309,52 @@ defmodule Aoc.Page do
   defp refer_back([example], answer), do: [%{example | answer: answer}]
   defp refer_back(examples, _answer), do: Enum.map(examples, &%{&1 | answer: nil})
 
-  # No block was introduced as an example: take the first block, if any.
-  defp first_block(nodes) do
-    case Enum.find(nodes, &match?({:pre, _}, &1)) do
-      {:pre, pre} -> [%{input: clean(pre), answer: last_answer(nodes)}]
-      nil -> []
+  # No block was introduced as an example: take the first block that fits the
+  # input, if any.
+  defp first_block(nodes, shape) do
+    blocks = for {:pre, pre} <- nodes, do: clean(pre)
+
+    case fitting(blocks, shape) do
+      [input | _] -> [%{input: input, answer: last_answer(nodes)}]
+      [] -> []
+    end
+  end
+
+  @doc """
+  Whether `text` could be an input like `input`: every character it uses
+  appears in `input`, counting all letters and digits as one character, since
+  an example's names and numbers needn't match yours, but its punctuation and
+  layout must.
+
+      iex> Aoc.Page.fits_input?("[9] [*9] [1->9]", "[/3] [*7] [8->2] [oct]")
+      true
+      iex> Aoc.Page.fits_input?("9: [9]", "[/3] [*7] [8->2] [oct]")
+      false
+  """
+  def fits_input?(text, input), do: fits?(text, shape(input))
+
+  # The candidates that fit the input's shape, unless none do: then the input
+  # just doesn't happen to use every character the examples do (2024 Day 3's
+  # corrupted memory is random punctuation), so the shape can't tell them
+  # apart.
+  defp fitting(candidates, shape) do
+    case Enum.filter(candidates, &fits?(input_of(&1), shape)) do
+      [] -> candidates
+      fit -> fit
+    end
+  end
+
+  defp input_of({_i, input, _answer}), do: input
+  defp input_of(input) when is_binary(input), do: input
+
+  defp fits?(_text, nil), do: true
+  defp fits?(text, shape), do: MapSet.subset?(shape(text), shape)
+
+  # The characters a text is made of, letters and digits as one, line breaks
+  # aside.
+  defp shape(text) do
+    for c <- String.graphemes(text), c not in ["\n", "\r", "\r\n"], into: MapSet.new() do
+      if c =~ ~r/^[[:alnum:]]$/u, do: :alnum, else: c
     end
   end
 

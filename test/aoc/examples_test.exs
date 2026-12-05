@@ -3,6 +3,8 @@ defmodule Aoc.ExamplesTest do
 
   alias Aoc.{Examples, Page}
 
+  doctest Aoc.Page
+
   # The real template, so these tests follow any change to it.
   @scaffold EEx.eval_file(
               Path.expand("../../priv/templates/test.exs.eex", __DIR__),
@@ -199,6 +201,46 @@ defmodule Aoc.ExamplesTest do
 
       assert [%{part: 1, accepted: "11420235"}, %{part: 2, accepted: nil}] = Page.parts(html)
       assert Page.accepted(html) == ["11420235"]
+    end
+
+    test "a block not in the puzzle input's shape isn't an example; its answer goes back" do
+      html =
+        article("""
+        <p>For example, suppose you had these buttons:</p><pre><code>[9] [*9] [oct]</code></pre>
+        <p>You could get these (each with an example method):</p>
+        <pre><code>0: (none)
+        9: [9]</code></pre>
+        <p>The sum is <code><em>9</em></code>.</p>
+        """)
+
+      # Without the input, the prose alone takes the illustration for an example.
+      assert examples(html) == [
+               %{input: "[9] [*9] [oct]\n", answer: nil},
+               %{input: "0: (none)\n9: [9]\n", answer: "9"}
+             ]
+
+      assert [%{part: 1, examples: [%{input: "[9] [*9] [oct]\n", answer: "9"}]}] =
+               Page.parts(html, input: "[/3] [*7] [bksp] [oct]\n")
+    end
+
+    test "when no candidate fits the puzzle input's shape, they all stay" do
+      html =
+        article(
+          "<p>For example:</p><pre><code>mul(2,4)_don't()</code></pre><p>Sum <code><em>8</em></code>.</p>"
+        )
+
+      assert [%{part: 1, examples: [%{input: "mul(2,4)_don't()\n", answer: "8"}]}] =
+               Page.parts(html, input: "mul(3,5)!don't()\n")
+    end
+
+    test "with no example introduced, the first block that fits the input is used" do
+      html =
+        article(
+          "<p>Like this:</p><pre><code>0: [9]</code></pre><pre><code>[9] [oct]</code></pre><p><code><em>9</em></code></p>"
+        )
+
+      assert [%{examples: [%{input: "[9] [oct]\n", answer: "9"}]}] =
+               Page.parts(html, input: "[3] [bksp]\n")
     end
 
     test "no code blocks means no example" do

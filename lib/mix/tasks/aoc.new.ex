@@ -84,7 +84,10 @@ defmodule Mix.Tasks.Aoc.New do
 
     parts =
       try do
-        year |> Aoc.Page.read!(day, refresh: true) |> Aoc.Page.parts()
+        # The input's shape tells example inputs from illustrations.
+        year
+        |> Aoc.Page.read!(day, refresh: true)
+        |> Aoc.Page.parts(input: Aoc.Input.read!(year, day))
       rescue
         e in RuntimeError -> Mix.raise(e.message)
       end
