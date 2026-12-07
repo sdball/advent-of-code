@@ -15,4 +15,10 @@ defmodule Aoc.SearchTest do
 
     assert Aoc.Search.bfs(start, open, &(&1 == {9, 9})) == :none
   end
+
+  test "distances when nodes at the same distance are connected" do
+    triangle = %{a: [:b, :c], b: [:a, :c], c: [:a, :b]}
+
+    assert Aoc.Search.distances(:a, &Map.fetch!(triangle, &1)) == %{a: 0, b: 1, c: 1}
+  end
 end
