@@ -21,6 +21,7 @@ defmodule Aoc.Examples do
   @before_puzzle_input ~r/^(?:  #.*\n)*  describe "puzzle input"/m
   @example_describe ~r/^  describe "example (\d+)" do\n.*?^  end\n/ms
   @input_attr ~r/^    @input (~S"""\n.*?^    """|"(?:[^"\\]|\\.)*")/ms
+  @any_input_attr ~r/^ *@input (~S"""\n.*?^ *"""|"(?:[^"\\]|\\.)*")/ms
 
   @doc """
   Returns `{contents, notes}`: the updated test file and a list of
@@ -131,7 +132,9 @@ defmodule Aoc.Examples do
     test = test_source(module(contents), part, example.answer)
     key = String.trim_trailing(example.input)
 
-    case Enum.find(describes(contents), fn {_, _, input} -> String.trim_trailing(input) == key end) do
+    case Enum.find(describes(contents), fn {_, _, input} ->
+           is_binary(input) and String.trim_trailing(input) == key
+         end) do
       {_name, block, _input} ->
         existing =
           ~r/(?:    @tag :skip\n)?    test "part #{part}" do\n      assert \w+\.part#{part}\(@input\) == (.*)\n    end\n/
@@ -161,16 +164,26 @@ defmodule Aoc.Examples do
     end
   end
 
-  # Every `describe "example N"` as `{"N", block, input}`.
+  # Every `describe "example N"` as `{"N", block, input}`. A test reads the
+  # last `@input` set above it, in its describe or before it (say at the top
+  # of the module, shared with other tests), so that's the describe's input;
+  # nil if none is set.
   defp describes(contents) do
-    for [block, name] <- Regex.scan(@example_describe, contents) do
-      input =
-        case Regex.run(@input_attr, block, capture: :all_but_first) do
-          [source] -> source |> Code.eval_string() |> elem(0)
-          nil -> nil
-        end
+    inputs =
+      for [{at, _}, {start, length}] <- Regex.scan(@any_input_attr, contents, return: :index) do
+        {at, contents |> binary_part(start, length) |> Code.eval_string() |> elem(0)}
+      end
 
-      {name, block, input}
+    for [{start, length}, {name_start, name_length}] <-
+          Regex.scan(@example_describe, contents, return: :index) do
+      input =
+        inputs
+        |> Enum.take_while(fn {at, _} -> at < start + length end)
+        |> List.last({nil, nil})
+        |> elem(1)
+
+      {binary_part(contents, name_start, name_length), binary_part(contents, start, length),
+       input}
     end
   end
 

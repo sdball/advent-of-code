@@ -343,6 +343,38 @@ defmodule Aoc.ExamplesTest do
       refute filled =~ "example 2"
     end
 
+    test "an example's @input can be set above its describe, as tests read the last one set" do
+      {filled, _notes} = Examples.fill(@scaffold, [part(1, [{"a\n", "1"}])])
+
+      # Moved up to share with other tests, as for 2026 day 7.
+      moved =
+        filled
+        |> String.replace(~s(    @input ~S"""\n    a\n    """\n\n), "", global: false)
+        |> String.replace(
+          "  # Examples from",
+          ~s(  @input ~S"""\n  a\n  """\n\n  # Examples from)
+        )
+
+      refute moved =~ ~s(describe "example 1" do\n    @input)
+
+      {refilled, notes} = Examples.fill(moved, [part(1, [{"a\n", "1"}]), part(2, [{"a\n", "2"}])])
+
+      assert refilled =~ ~s|    test "part 2" do\n      assert Day01.part2(@input) == 2\n|
+      refute refilled =~ "example 2"
+      assert "part 2: 1 example (1 alongside part 1's, 0 new)" in notes
+    end
+
+    test "an example describe with no @input set anywhere matches no example" do
+      scaffold =
+        String.replace(@scaffold, ~s(    @input ~S"""\n    """\n), "", global: false)
+
+      refute scaffold =~ "@input ~S"
+
+      {filled, _notes} = Examples.fill(scaffold, [part(1, [{"a\n", "1"}])])
+
+      assert filled =~ ~r/"example 2" do\n    @input ~S"""\n    a\n.*part1\(@input\) == 1/s
+    end
+
     test "new describes go after any examples added by hand" do
       by_hand = """
         describe "example 2" do
