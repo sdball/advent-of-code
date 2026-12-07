@@ -121,32 +121,38 @@ defmodule Aoc.Y2026.Day06 do
   end
 
   def distances(grid, light) do
-    init = %{
-      distances: %{light => 0},
-      frontier: MapSet.new(grid[light])
-    }
-
-    Stream.iterate(1, &(&1 + 1))
-    |> Enum.reduce_while(init, fn step, state ->
-      new_frontier =
-        Enum.flat_map(state.frontier, fn light ->
-          grid[light]
-        end)
-        |> Enum.reject(&Map.has_key?(state.distances, &1))
-        |> Enum.uniq()
-
-      new_distances =
-        Enum.reduce(state.frontier, state.distances, fn light, acc ->
-          Map.put(acc, light, step)
-        end)
-
-      if length(new_frontier) == 0 do
-        {:halt, new_distances}
-      else
-        {:cont, %{state | frontier: new_frontier, distances: new_distances}}
-      end
-    end)
+    Aoc.Search.distances(light, &Map.fetch!(grid, &1))
   end
+
+  # replaced with Aoc.Search.distances
+  # ---
+  # def distances(grid, light) do
+  #   init = %{
+  #     distances: %{light => 0},
+  #     frontier: MapSet.new(grid[light])
+  #   }
+  #
+  #   Stream.iterate(1, &(&1 + 1))
+  #   |> Enum.reduce_while(init, fn step, state ->
+  #     new_frontier =
+  #       Enum.flat_map(state.frontier, fn light ->
+  #         grid[light]
+  #       end)
+  #       |> Enum.reject(&Map.has_key?(state.distances, &1))
+  #       |> Enum.uniq()
+  #
+  #     new_distances =
+  #       Enum.reduce(state.frontier, state.distances, fn light, acc ->
+  #         Map.put(acc, light, step)
+  #       end)
+  #
+  #     if length(new_frontier) == 0 do
+  #       {:halt, new_distances}
+  #     else
+  #       {:cont, %{state | frontier: new_frontier, distances: new_distances}}
+  #     end
+  #   end)
+  # end
 
   def assign_coordinates(grid, a, b) do
     distances_a = distances(grid, a)
