@@ -35,31 +35,31 @@ defmodule Aoc.Y2026.Day07 do
     end)
   end
 
+  # Each equation is a map of name => coefficient, read as "sum = 0".
+  # :constant is the coefficient on an implicit 1 value
+  # That way add/scale/eliminate treat it like any other variable term
+  # B - M = 4
+  # becomes
+  # %{"B" => 1, "M" => -1, constant: -4}
   def to_equation(line, axis) do
     cond do
       String.contains?(line, "is at") ->
         [location, position] = String.split(line, " is at ")
         [x, y] = integers(position)
+        value = if axis == :x, do: x, else: y
 
-        if axis == :x do
-          {%{location => 1}, x}
-        else
-          {%{location => 1}, y}
-        end
+        equation(%{location => 1, :constant => -value})
 
       String.contains?(line, "from") ->
         [location, offset, from] = String.split(line, [" is ", " from "])
         [dx, dy] = integers(offset)
+        delta = if axis == :x, do: dx, else: dy
 
-        if axis == :x do
-          {%{location => 1, from => -1}, dx}
-        else
-          {%{location => 1, from => -1}, dy}
-        end
+        equation(%{location => 1, from => -1, :constant => -delta})
 
       String.contains?(line, "between") ->
         [location, a, b] = String.split(line, [" is between ", " and "])
-        {%{location => 2, a => -1, b => -1}, 0}
+        equation(%{location => 2, a => -1, b => -1})
 
       true ->
         raise "unrecognized line: #{line}"
@@ -69,41 +69,42 @@ defmodule Aoc.Y2026.Day07 do
   def solve(equations, target) do
     to_eliminate =
       equations
-      |> Enum.flat_map(fn {coef, _cons} -> coef |> Map.keys() end)
+      |> Enum.flat_map(&Map.keys/1)
       |> Enum.uniq()
-      |> Enum.reject(&(&1 == target))
+      |> Enum.reject(&(&1 in [target, :constant]))
 
     to_eliminate
     |> Enum.reduce(equations, fn location, acc ->
-      {does_have, does_not} =
-        Enum.split_with(acc, fn {coef, _cons} ->
-          Map.has_key?(coef, location)
+      {does_have, does_not_have} =
+        Enum.split_with(acc, fn equation ->
+          Map.has_key?(equation, location)
         end)
 
       case does_have do
         [pick | others] ->
           eliminated = Enum.map(others, &eliminate(pick, &1, location))
-          Enum.concat(does_not, eliminated)
+          Enum.concat(does_not_have, eliminated)
 
         [] ->
           acc
       end
     end)
-    |> Enum.find(fn {coef, _cons} ->
-      Map.has_key?(coef, target)
+    |> Enum.find(fn equation ->
+      Map.has_key?(equation, target)
     end)
     |> case do
       nil ->
         nil
 
-      {%{^target => coefficient}, constant} ->
-        div(constant, coefficient)
+      # coefficient * target + constant = 0
+      %{^target => coefficient} = equation ->
+        div(-Map.get(equation, :constant, 0), coefficient)
     end
   end
 
-  def eliminate({first_coef, _} = first, {second_coef, _} = second, name) do
-    b1 = first_coef[name]
-    b2 = second_coef[name]
+  def eliminate(first, second, name) do
+    b1 = first[name]
+    b2 = second[name]
 
     scaled_first = scale(first, b2)
     scaled_second = scale(second, -b1)
@@ -112,33 +113,31 @@ defmodule Aoc.Y2026.Day07 do
   end
 
   @doc """
-    iex> scale({%{"B" => 1, "M" => -1}, 4}, -1)
-    {%{"B" => -1, "M" => 1}, -4}
+    iex> scale(%{"B" => 1, "M" => -1, constant: -4}, -1)
+    %{"B" => -1, "M" => 1, constant: 4}
   """
   def scale(equation, factor) do
-    {coef, cons} = equation
-
-    scaled_coef = Map.new(coef, fn {name, value} -> {name, value * factor} end)
-    scaled_cons = cons * factor
-
-    {scaled_coef, scaled_cons}
+    Map.new(equation, fn {name, value} -> {name, value * factor} end)
   end
 
   @doc """
-    iex> add({%{"M" => 2, "B" => -1}, 0}, {%{"B" => 1, "M" => -1}, 4})
-    {%{"M" => 1}, 4}
+    iex> add(%{"M" => 2, "B" => -1}, %{"B" => 1, "M" => -1, constant: -4})
+    %{"M" => 1, constant: -4}
 
-    iex> add({%{"A" => 1}, 0}, {%{"B" => 1}, 0})
-    {%{"A" => 1, "B" => 1}, 0}
+    iex> add(%{"A" => 1}, %{"B" => 1})
+    %{"A" => 1, "B" => 1}
+
+    iex> add(%{"A" => 1, constant: -1}, %{"A" => -1, constant: 1})
+    %{}
   """
   def add(first, second) do
-    {first_coef, first_cons} = first
-    {second_coef, second_cons} = second
+    first
+    |> Map.merge(second, fn _name, x, y -> x + y end)
+    |> equation()
+  end
 
-    new_coef =
-      Map.merge(first_coef, second_coef, fn _name, x, y -> x + y end)
-      |> Map.reject(fn {_key, value} -> value == 0 end)
-
-    {new_coef, first_cons + second_cons}
+  # A missing name has coefficient 0, so drop any zero terms.
+  defp equation(terms) do
+    Map.reject(terms, fn {_name, value} -> value == 0 end)
   end
 end

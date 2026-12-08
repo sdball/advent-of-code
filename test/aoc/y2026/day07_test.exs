@@ -8,7 +8,7 @@ defmodule Aoc.Y2026.Day07Test do
   describe "to_equation/2" do
     test "absolute x" do
       input = "A is at 0,0"
-      assert Day07.to_equation(input, :x) == {%{"A" => 1}, 0}
+      assert Day07.to_equation(input, :x) == %{"A" => 1}
     end
 
     test "between x" do
@@ -20,32 +20,34 @@ defmodule Aoc.Y2026.Day07Test do
       # 2M = (A + B)
       # =================
       # 2M - A - B = 0
-      assert Day07.to_equation(input, :x) == {%{"M" => 2, "A" => -1, "B" => -1}, 0}
+      assert Day07.to_equation(input, :x) == %{"M" => 2, "A" => -1, "B" => -1}
     end
 
     test "offset x" do
       # offset expressed as an integer equation
 
       # B = M + 4
-      # ==========
+      # ==============
       # B - M = 4
+      # ==============
+      # B - M - 4 = 0
       input = "B is +4,+2 from M"
-      assert Day07.to_equation(input, :x) == {%{"B" => 1, "M" => -1}, 4}
+      assert Day07.to_equation(input, :x) == %{"B" => 1, "M" => -1, constant: -4}
     end
 
     test "absolute y" do
       input = "A is at 0,0"
-      assert Day07.to_equation(input, :y) == {%{"A" => 1}, 0}
+      assert Day07.to_equation(input, :y) == %{"A" => 1}
     end
 
     test "between y" do
       input = "M is between A and B"
-      assert Day07.to_equation(input, :y) == {%{"M" => 2, "A" => -1, "B" => -1}, 0}
+      assert Day07.to_equation(input, :y) == %{"M" => 2, "A" => -1, "B" => -1}
     end
 
     test "offset y" do
       input = "B is +4,+2 from M"
-      assert Day07.to_equation(input, :y) == {%{"B" => 1, "M" => -1}, 2}
+      assert Day07.to_equation(input, :y) == %{"B" => 1, "M" => -1, constant: -2}
     end
   end
 
@@ -58,9 +60,9 @@ defmodule Aoc.Y2026.Day07Test do
       """
 
       assert Day07.equations(input, :x) == [
-               {%{"A" => 1}, 0},
-               {%{"M" => 2, "A" => -1, "B" => -1}, 0},
-               {%{"B" => 1, "M" => -1}, 4}
+               %{"A" => 1},
+               %{"M" => 2, "A" => -1, "B" => -1},
+               %{"B" => 1, "M" => -1, constant: -4}
              ]
     end
 
@@ -72,9 +74,9 @@ defmodule Aoc.Y2026.Day07Test do
       """
 
       assert Day07.equations(input, :y) == [
-               {%{"A" => 1}, 0},
-               {%{"M" => 2, "A" => -1, "B" => -1}, 0},
-               {%{"B" => 1, "M" => -1}, 2}
+               %{"A" => 1},
+               %{"M" => 2, "A" => -1, "B" => -1},
+               %{"B" => 1, "M" => -1, constant: -2}
              ]
     end
   end
@@ -113,6 +115,8 @@ defmodule Aoc.Y2026.Day07Test do
     end
   end
 
+  # Comments write equations with the constant on the right, as usual.
+  # The maps hold "sum = 0", so each :constant is the right side negated.
   describe "eliminate/3" do
     test "adding works when the name's coefficients are already opposite" do
       # 2M - B = 0
@@ -120,62 +124,71 @@ defmodule Aoc.Y2026.Day07Test do
       # ============
       #      M = 4
       assert Day07.eliminate(
-               {%{"M" => 2, "B" => -1}, 0},
-               {%{"B" => 1, "M" => -1}, 4},
+               %{"M" => 2, "B" => -1},
+               %{"B" => 1, "M" => -1, constant: -4},
                "B"
-             ) == {%{"M" => 1}, 4}
+             ) == %{"M" => 1, constant: -4}
     end
 
     test "scales each equation by the other's coefficient before adding" do
       #  2B + A = 7
       # -3B + C = 1
       # ========================
+      #  2B + A - 7 = 0
+      # -3B + C - 1 = 0
+      # ========================
       # -3 * first equation
       # -2 * second equation
       # ========================
-      # -6B - 3A = -21
-      #  6B - 2C = -2
+      # -6B - 3A + 21 = 0
+      #  6B - 2C +  2 = 0
       # ========================
-      # -3A - 2C = -23
+      # -3A - 2C + 23 = 0
       assert Day07.eliminate(
-               {%{"B" => 2, "A" => 1}, 7},
-               {%{"B" => -3, "C" => 1}, 1},
+               %{"B" => 2, "A" => 1, constant: -7},
+               %{"B" => -3, "C" => 1, constant: -1},
                "B"
-             ) == {%{"A" => -3, "C" => -2}, -23}
+             ) == %{"A" => -3, "C" => -2, constant: 23}
     end
 
     test "multiply second equation by negative coefficient of first before adding" do
       #   2B + A = 5
       #   3B + C = 6
       # =========================
+      #   2B + A - 5 = 0
+      #   3B + C - 6 = 0
+      # =========================
       #   3 * first
-      # - 2 * second
+      #  -2 * second
       # =========================
-      #   6B + 3A =  15
-      #  -6B - 2C = -12
+      #   6B + 3A - 15 = 0
+      #  -6B - 2C + 12 = 0
       # =========================
-      #   3A - 2C = 3
+      #   3A - 2C -  3 = 0
       assert Day07.eliminate(
-               {%{"B" => 2, "A" => 1}, 5},
-               {%{"B" => 3, "C" => 1}, 6},
+               %{"B" => 2, "A" => 1, constant: -5},
+               %{"B" => 3, "C" => 1, constant: -6},
                "B"
-             ) == {%{"A" => 3, "C" => -2}, 3}
+             ) == %{"A" => 3, "C" => -2, constant: -3}
     end
 
     test "drops any other name that cancels along the way" do
       # the subtraction to eliminate B also eliminates A
-      # B + A + C = 3
-      # B + A     = 1
-      # =================
-      #  B + A + C =  3
-      # -B - A     = -1
-      # =================
-      #          C = 2
+      #  B + A + C = 3
+      #  B + A     = 1
+      # ====================
+      #  B + A + C - 3 = 0
+      #  B + A     - 1 = 0
+      # ====================
+      #  B + A + C - 3 = 0
+      # -B - A     + 1 = 0
+      # ====================
+      #          C - 2 = 0
       assert Day07.eliminate(
-               {%{"B" => 1, "A" => 1, "C" => 1}, 3},
-               {%{"B" => 1, "A" => 1}, 1},
+               %{"B" => 1, "A" => 1, "C" => 1, constant: -3},
+               %{"B" => 1, "A" => 1, constant: -1},
                "B"
-             ) == {%{"C" => 1}, 2}
+             ) == %{"C" => 1, constant: -2}
     end
   end
 
