@@ -6,40 +6,25 @@ defmodule Aoc.Y2026.Day07 do
   import Aoc.Parse
 
   def part1(input) do
-    known =
-      input
-      |> parse()
-      |> known_locations()
+    x = input |> equations(:x) |> solve("SHOVEL")
+    y = input |> equations(:y) |> solve("SHOVEL")
 
-    case known["SHOVEL"] do
-      {x, y} ->
-        "#{x},#{y}"
-
-      nil ->
-        ""
+    if x && y do
+      "#{x},#{y}"
+    else
+      ""
     end
   end
 
   def part2(input) do
-    known =
-      input
-      |> parse()
-      |> known_locations()
+    x = input |> equations(:x) |> solve("X")
+    y = input |> equations(:y) |> solve("X")
 
-    case known["X"] do
-      {x, y} ->
-        "#{x},#{y}"
-
-      nil ->
-        ""
+    if x && y do
+      "#{x},#{y}"
+    else
+      ""
     end
-  end
-
-  def parse(input) do
-    input
-    |> lines()
-    |> Enum.map(&to_instruction/1)
-    |> List.flatten()
   end
 
   def equations(input, axis) do
@@ -81,34 +66,49 @@ defmodule Aoc.Y2026.Day07 do
     end
   end
 
-  def to_instruction(line) do
-    cond do
-      String.contains?(line, "is at") ->
-        [location, position] = String.split(line, " is at ")
-        [x, y] = integers(position)
-        {location, {:at, {x, y}}}
+  def solve(equations, target) do
+    to_eliminate =
+      equations
+      |> Enum.flat_map(fn {coef, _cons} -> coef |> Map.keys() end)
+      |> Enum.uniq()
+      |> Enum.reject(&(&1 == target))
 
-      String.contains?(line, "from") ->
-        [location, offset, from] = String.split(line, [" is ", " from "])
-        [dx, dy] = integers(offset)
+    to_eliminate
+    |> Enum.reduce(equations, fn location, acc ->
+      {does_have, does_not} =
+        Enum.split_with(acc, fn {coef, _cons} ->
+          Map.has_key?(coef, location)
+        end)
 
-        [
-          {location, {:offset, from, {dx, dy}}},
-          {from, {:offset, location, {-dx, -dy}}}
-        ]
+      case does_have do
+        [pick | others] ->
+          eliminated = Enum.map(others, &eliminate(pick, &1, location))
+          Enum.concat(does_not, eliminated)
 
-      String.contains?(line, "between") ->
-        [location, a, b] = String.split(line, [" is between ", " and "])
+        [] ->
+          acc
+      end
+    end)
+    |> Enum.find(fn {coef, _cons} ->
+      Map.has_key?(coef, target)
+    end)
+    |> case do
+      nil ->
+        nil
 
-        [
-          {location, {:between, a, b}},
-          {a, {:double, b, location}},
-          {b, {:double, a, location}}
-        ]
-
-      true ->
-        raise "unrecognized line: #{line}"
+      {%{^target => coefficient}, constant} ->
+        div(constant, coefficient)
     end
+  end
+
+  def eliminate({first_coef, _} = first, {second_coef, _} = second, name) do
+    b1 = first_coef[name]
+    b2 = second_coef[name]
+
+    scaled_first = scale(first, b2)
+    scaled_second = scale(second, -b1)
+
+    add(scaled_first, scaled_second)
   end
 
   @doc """
@@ -141,70 +141,4 @@ defmodule Aoc.Y2026.Day07 do
 
     {new_coef, first_cons + second_cons}
   end
-
-  def eliminate({first_coef, _} = first, {second_coef, _} = second, name) do
-    b1 = first_coef[name]
-    b2 = second_coef[name]
-
-    scaled_first = scale(first, b2)
-    scaled_second = scale(second, -b1)
-
-    add(scaled_first, scaled_second)
-  end
-
-  def known_locations(instructions) do
-    known =
-      for {location, {:at, point}} <- instructions, into: %{} do
-        {location, point}
-      end
-
-    Stream.iterate(0, &(&1 + 1))
-    |> Enum.reduce_while(known, fn _step, acc ->
-      new_acc =
-        for {location, instruction} <- instructions,
-            !Map.has_key?(acc, location),
-            # we only care about compute calls that generate a point
-            point when point != nil <- [compute(acc, instruction)],
-            into: acc do
-          {location, point}
-        end
-
-      if length(Map.keys(new_acc)) == length(Map.keys(acc)) do
-        {:halt, acc}
-      else
-        {:cont, new_acc}
-      end
-    end)
-  end
-
-  def compute(known, {:offset, from, offset}) do
-    if start = known[from] do
-      Aoc.Grid.move(start, offset)
-    end
-  end
-
-  def compute(known, {:between, a, b}) do
-    point_a = known[a]
-    point_b = known[b]
-
-    if point_a && point_b do
-      {ax, ay} = point_a
-      {bx, by} = point_b
-      {div(ax + bx, 2), div(ay + by, 2)}
-    end
-  end
-
-  def compute(known, {:double, a, b}) do
-    point_a = known[a]
-    point_b = known[b]
-
-    if point_a && point_b do
-      {ax, ay} = point_a
-      {bx, by} = point_b
-      offset = {bx - ax, by - ay}
-      Aoc.Grid.move(point_b, offset)
-    end
-  end
-
-  def compute(_known, _instruction), do: nil
 end
