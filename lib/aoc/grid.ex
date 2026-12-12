@@ -114,6 +114,14 @@ defmodule Aoc.Grid do
   def turn_right({dr, dc}), do: {dc, -dr}
   def turn_left({dr, dc}), do: {-dc, dr}
 
+  @doc """
+  The opposite direction.
+
+      iex> Aoc.Grid.reverse(Aoc.Grid.east())
+      {0, -1}
+  """
+  def reverse({dr, dc}), do: {-dr, -dc}
+
   @doc "Manhattan distance between two positions."
   def manhattan({r1, c1}, {r2, c2}), do: abs(r1 - r2) + abs(c1 - c2)
 
